@@ -31,6 +31,7 @@ class RevisionPlugin {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  cacheMaxMemorySize: 100, // Limit Next.js server in-memory cache to 50MB
   // Disable Turbopack and use webpack instead to maintain compatibility with custom webpack configuration
   turbopack: {
     // resolveAlias: {

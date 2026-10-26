@@ -9,10 +9,11 @@ services:
     labels:
       - com.centurylinklabs.watchtower.enable=true
     restart: always
+    mem_limit: 1024m
     ports:
       - "3000:3000"
     environment:
-      - HTTP_BASIC_AUTH=huayemao:wahaha123
+      - HTTP_BASIC_AUTH=u:p
       - DATABASE_URL=mysql://user:password@host:3306/dbname
       - POCKETBASE_URL=http://pocketbase:8090
       - POCKETBASE_EMAIL=your-email@example.com

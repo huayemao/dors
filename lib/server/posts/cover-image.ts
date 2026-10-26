@@ -100,7 +100,14 @@ export async function buildRandomCoverImage() {
   return buildDefaultCoverImage();
 }
 
+const inFlightPhotoUpdates = new Set<number>();
+
 export async function randomlyUpdatePhoto(id: number) {
+  if (inFlightPhotoUpdates.has(id)) {
+    return null;
+  }
+  inFlightPhotoUpdates.add(id);
+
   try {
     const cover_image = await buildRandomCoverImage();
 
@@ -116,5 +123,7 @@ export async function randomlyUpdatePhoto(id: number) {
   } catch (error) {
     console.error(`Failed to randomlyUpdatePhoto for post ${id}:`, error);
     return null;
+  } finally {
+    inFlightPhotoUpdates.delete(id);
   }
 }

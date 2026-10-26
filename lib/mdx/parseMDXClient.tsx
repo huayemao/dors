@@ -180,14 +180,22 @@ import { cn } from "@/lib/utils";
 //   | "yaml"
 //   | "zenscript";
 
-// 支持参数的 cache，key 为 JSON.stringify(args)
-function cacheWithArgs<R, Args extends any[]>(fn: (...args: Args) => Promise<R>) {
+// 支持参数的 cache，key 经过排序归一化，并限制最大缓存实例数
+function cacheWithArgs<R, Args extends any[]>(fn: (...args: Args) => Promise<R>, maxCacheSize = 10) {
   const cache = new Map<string, Promise<R>>();
   return async (...args: Args) => {
-    const key = JSON.stringify(args[0]); // 只缓存 langs
+    const key = Array.isArray(args[0])
+      ? [...args[0]].sort().join(",")
+      : JSON.stringify(args[0]);
     if (cache.has(key)) {
       return cache.get(key)!;
     } else {
+      if (cache.size >= maxCacheSize) {
+        const oldestKey = cache.keys().next().value;
+        if (oldestKey !== undefined) {
+          cache.delete(oldestKey);
+        }
+      }
       const promise = fn(...args);
       cache.set(key, promise);
       return promise;

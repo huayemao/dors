@@ -6,6 +6,10 @@ import { isDataURL } from "@/lib/utils";
 import fs from "fs";
 import path from "path";
 
+// Limit Sharp/libvips memory cache and concurrency in container environment to prevent memory bloat
+sharp.cache({ memory: 32, files: 10, items: 50 });
+sharp.concurrency(1);
+
 const FALLBACK_BASE64_PIXEL =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
@@ -94,6 +98,11 @@ export async function getImageBuffer(url: any): Promise<Buffer> {
 
     if (!res.ok) {
       throw new Error(`Failed to fetch image (${res.status} ${res.statusText}): ${url}`);
+    }
+
+    const contentLength = res.headers.get("content-length");
+    if (contentLength && parseInt(contentLength, 10) > 10 * 1024 * 1024) {
+      throw new Error(`Image size exceeds limit (10MB): ${url}`);
     }
 
     const arrayBuffer = await res.arrayBuffer();

@@ -43,19 +43,17 @@ function createDummyPrismaProxy(): any {
   return new Proxy(() => {}, dummyHandler);
 }
 
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+
 if (isBuildPhase) {
   prisma = createDummyPrismaProxy();
-} else if (process.env.NODE_ENV === 'production') {
-  prisma = new PrismaClient({
-    errorFormat: 'minimal',
-  })
 } else {
-  globalThis['prisma'] =
-    globalThis['prisma'] ||
-    new PrismaClient({
-      errorFormat: 'pretty',
-    })
-  prisma = globalThis['prisma']
+  if (!globalForPrisma.prisma) {
+    globalForPrisma.prisma = new PrismaClient({
+      errorFormat: process.env.NODE_ENV === "production" ? "minimal" : "pretty",
+    });
+  }
+  prisma = globalForPrisma.prisma;
 }
 
 export default prisma
