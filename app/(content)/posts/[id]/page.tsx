@@ -5,6 +5,7 @@ import { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { renderPost } from "./renderPost";
 import { getPostByIdOrSlug } from "@/lib/server/service/post";
+import { getBooksByPostId } from "@/lib/server/service/book";
 
 import { isBuildPhase } from "@/lib/prisma";
 
@@ -42,6 +43,13 @@ export async function generateMetadata(
   }
 
   const abstract = post.excerpt;
+  const books = await getBooksByPostId(post.id);
+  const bookTitles = books.map((book) => book.title).filter(Boolean) as string[];
+  const categoryName = post.posts_category_links?.[0]?.categories?.name || "";
+
+  const title = [post.title, ...bookTitles, categoryName]
+    .filter(Boolean)
+    .join(" - ");
 
   const headerRegex = /^(?!\s)(#{1,6})(.*)/gm;
   const headers =
@@ -50,7 +58,7 @@ export async function generateMetadata(
 
   const keywords = post.tags
     .map((e) => e?.name || "")
-    .concat([post.title || ""])
+    .concat([post.title || "", ...bookTitles, categoryName])
     .concat(SITE_META.author.name)
     .concat(headers)
     .filter((e) => !!e);
@@ -59,7 +67,7 @@ export async function generateMetadata(
   const smallImage = (post.cover_image as any)?.dataURLs?.small;
 
   return {
-    title: `${post.title}`,
+    title,
     description: abstract,
     abstract: abstract,
     keywords,
