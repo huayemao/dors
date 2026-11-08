@@ -29,13 +29,12 @@ module.exports = withShurikenUI({
 							// "a:active": { color: colors.green[700] },
 							// "a:visited": { color: colors.green[900] },
 							"a code,h1 code,h2 code,h3 code,h4 code,blockquote code": {
-								color: theme("colors.primary[500]"),
-								"@apply dark:text-primary-400": {},
+								color: "inherit",
 							},
 							blockquote: {
 								position: "relative",
 								quotes: "none",
-								fontStyle:'normal',
+								fontStyle: 'normal',
 								fontFamily: "var(--font-LXGW-WenKai), cursive, serif",
 								"@apply my-4 text-muted-900 bg-muted-50 dark:bg-muted-800 dark:text-muted-100 rounded  p-4 pt-8 border-none": {},
 								"&::before": {
@@ -55,18 +54,30 @@ module.exports = withShurikenUI({
 								position: "relative",
 							},
 							"thead th code": {
-								color: theme("colors.primary[500]"),
-								"@apply dark:text-primary-400": {},
+								color: "inherit",
+							},
+							"code::before": {
+								content: "none",
+							},
+							"code::after": {
+								content: "none",
 							},
 							code: {
-								fontWeight: 500,
-								color: theme("colors.primary[500]"),
-								backgroundColor: theme("colors.primary[100]"),
-								"@apply dark:bg-primary-900 dark:text-primary-300": {},
+								fontWeight: 400,
+								padding: "0.15em 0.4em",
+								borderRadius: "0.25rem",
+								color: theme("colors.muted[700]"),
+								backgroundColor: theme("colors.muted[100]"),
+								border: `1px solid ${theme("colors.muted[200]")}`,
+								"@apply dark:bg-muted-800 dark:text-muted-200 dark:border-muted-700": {},
 							},
 							"pre code": {
 								fontFamily: "monospace",
-								"@apply dark:bg-slate-900 dark:text-slate-100": {},
+								padding: 0,
+								borderRadius: 0,
+								border: "none",
+								backgroundColor: "transparent",
+								"@apply dark:bg-transparent dark:text-slate-100 dark:border-none": {},
 							},
 							"ul, ol, blockquote, figure": {
 								breakInside: "avoid",
