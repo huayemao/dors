@@ -4,6 +4,7 @@ import { FileStorageProvider, FileData, FileMetadata } from './provider';
 export class PocketBaseStorageProvider implements FileStorageProvider {
   private pb: PocketBase;
   private collectionName: string;
+  private authPromise: Promise<void> | null = null;
 
   constructor(
     private url: string,
@@ -12,58 +13,91 @@ export class PocketBaseStorageProvider implements FileStorageProvider {
     collectionName: string = 'files'
   ) {
     this.pb = new PocketBase(url);
+    this.pb.autoCancellation(false);
     this.collectionName = collectionName;
   }
 
-  private async ensureAuthenticated() {
-    if (!this.pb.authStore.isValid) {
-      await this.pb.collection('_superusers').authWithPassword(this.email, this.password);
+  private async ensureAuthenticated(force: boolean = false) {
+    if (!force && this.pb.authStore.isValid) {
+      return;
+    }
+
+    if (this.authPromise) {
+      return this.authPromise;
+    }
+
+    this.authPromise = (async () => {
+      try {
+        this.pb.authStore.clear();
+        await this.pb.collection('_superusers').authWithPassword(this.email, this.password);
+      } finally {
+        this.authPromise = null;
+      }
+    })();
+
+    return this.authPromise;
+  }
+
+  private async withAuthRetry<T>(operation: () => Promise<T>): Promise<T> {
+    await this.ensureAuthenticated();
+    try {
+      return await operation();
+    } catch (error: any) {
+      if (
+        error?.status === 401 ||
+        error?.status === 403 ||
+        error?.message?.includes('authentication')
+      ) {
+        await this.ensureAuthenticated(true);
+        return await operation();
+      }
+      throw error;
     }
   }
 
   async saveFile(fileData: FileData): Promise<FileMetadata> {
-    await this.ensureAuthenticated();
+    return this.withAuthRetry(async () => {
+      const formData = new FormData();
+      const blob = new Blob([fileData.buffer as any], { type: fileData.mimeType });
+      formData.append('file', blob, fileData.fileName);
+      formData.append('name', fileData.fileName);
+      formData.append('mimeType', fileData.mimeType);
+      formData.append('size', String(fileData.size));
 
-    const formData = new FormData();
-    const blob = new Blob([fileData.buffer as any], { type: fileData.mimeType });
-    formData.append('file', blob, fileData.fileName);
-    formData.append('name', fileData.fileName);
-    formData.append('mimeType', fileData.mimeType);
-    formData.append('size', String(fileData.size));
+      const record = await this.pb.collection(this.collectionName).create(formData);
 
-    const record = await this.pb.collection(this.collectionName).create(formData);
-
-    return {
-      fileName: fileData.fileName,
-      size: fileData.size,
-      mimeType: fileData.mimeType,
-      provider: 'pocketbase',
-      url: record.file,
-    };
+      return {
+        fileName: fileData.fileName,
+        size: fileData.size,
+        mimeType: fileData.mimeType,
+        provider: 'pocketbase',
+        url: record.file,
+      };
+    });
   }
 
   async getFile(fileName: string): Promise<Buffer | null> {
-    await this.ensureAuthenticated();
-
     try {
-      const records = await this.pb.collection(this.collectionName).getList(1, 1, {
-        filter: `name = "${fileName}"`,
+      return await this.withAuthRetry(async () => {
+        const records = await this.pb.collection(this.collectionName).getList(1, 1, {
+          filter: `name = "${fileName}"`,
+        });
+
+        if (records.items.length === 0) {
+          return null;
+        }
+
+        const record = records.items[0];
+        const fileUrl = this.pb.files.getURL(record, record.file);
+
+        const response = await fetch(fileUrl);
+        if (!response.ok) {
+          return null;
+        }
+
+        const arrayBuffer = await response.arrayBuffer();
+        return Buffer.from(arrayBuffer);
       });
-
-      if (records.items.length === 0) {
-        return null;
-      }
-
-      const record = records.items[0];
-      const fileUrl = this.pb.files.getURL(record, record.file);
-
-      const response = await fetch(fileUrl);
-      if (!response.ok) {
-        return null;
-      }
-
-      const arrayBuffer = await response.arrayBuffer();
-      return Buffer.from(arrayBuffer);
     } catch (error) {
       console.error('Error fetching file from PocketBase:', error);
       return null;
@@ -71,30 +105,30 @@ export class PocketBaseStorageProvider implements FileStorageProvider {
   }
 
   async getFileStream(fileName: string, isThumbnail?: boolean): Promise<ReadableStream<Uint8Array> | null> {
-    await this.ensureAuthenticated();
-
     try {
-      const records = await this.pb.collection(this.collectionName).getList(1, 1, {
-        filter: `name = "${fileName}"`,
-        $autoCancel: false,
+      return await this.withAuthRetry(async () => {
+        const records = await this.pb.collection(this.collectionName).getList(1, 1, {
+          filter: `name = "${fileName}"`,
+          $autoCancel: false,
+        });
+
+        if (records.items.length === 0) {
+          return null;
+        }
+
+        const record = records.items[0];
+        // 对于缩略图，添加查询参数
+        const fileUrl = isThumbnail
+          ? this.pb.files.getURL(record, record.file, { thumb: '100x100' })
+          : this.pb.files.getURL(record, record.file);
+
+        const response = await fetch(fileUrl);
+        if (!response.ok) {
+          return null;
+        }
+
+        return response.body;
       });
-
-      if (records.items.length === 0) {
-        return null;
-      }
-
-      const record = records.items[0];
-      // 对于缩略图，添加查询参数
-      const fileUrl = isThumbnail
-        ? this.pb.files.getURL(record, record.file, { thumb: '100x100' })
-        : this.pb.files.getURL(record, record.file);
-
-      const response = await fetch(fileUrl);
-      if (!response.ok) {
-        return null;
-      }
-
-      return response.body;
     } catch (error) {
       console.error('Error fetching file stream from PocketBase:', error);
       return null;
@@ -102,19 +136,19 @@ export class PocketBaseStorageProvider implements FileStorageProvider {
   }
 
   async deleteFile(fileName: string): Promise<boolean> {
-    await this.ensureAuthenticated();
-
     try {
-      const records = await this.pb.collection(this.collectionName).getList(1, 1, {
-        filter: `name = "${fileName}"`,
+      return await this.withAuthRetry(async () => {
+        const records = await this.pb.collection(this.collectionName).getList(1, 1, {
+          filter: `name = "${fileName}"`,
+        });
+
+        if (records.items.length === 0) {
+          return false;
+        }
+
+        await this.pb.collection(this.collectionName).delete(records.items[0].id);
+        return true;
       });
-
-      if (records.items.length === 0) {
-        return false;
-      }
-
-      await this.pb.collection(this.collectionName).delete(records.items[0].id);
-      return true;
     } catch (error) {
       console.error('Error deleting file from PocketBase:', error);
       return false;
@@ -122,14 +156,14 @@ export class PocketBaseStorageProvider implements FileStorageProvider {
   }
 
   async fileExists(fileName: string): Promise<boolean> {
-    await this.ensureAuthenticated();
-
     try {
-      const records = await this.pb.collection(this.collectionName).getList(1, 1, {
-        filter: `name = "${fileName}"`,
-      });
+      return await this.withAuthRetry(async () => {
+        const records = await this.pb.collection(this.collectionName).getList(1, 1, {
+          filter: `name = "${fileName}"`,
+        });
 
-      return records.items.length > 0;
+        return records.items.length > 0;
+      });
     } catch (error) {
       console.error('Error checking file existence in PocketBase:', error);
       return false;

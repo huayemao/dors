@@ -35,16 +35,18 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
       });
     }
 
-    // 对于数据库存储，需要计算文件大小
-    const contentLength = isThumbnail ? '100x100' : String(file.size || 0);
+    const headers: Record<string, string> = {
+      "accept-ranges": "bytes",
+      "Access-Control-Allow-Origin": "*",
+      "Content-Type": mimeType as string,
+    };
+
+    if (!isThumbnail && file.size) {
+      headers["content-length"] = String(file.size);
+    }
 
     return new Response(fileStream, {
-      headers: {
-        "accept-ranges": "bytes",
-        "Access-Control-Allow-Origin": "*",
-        "content-length": contentLength,
-        "Content-Type": mimeType as string,
-      },
+      headers,
     });
   } catch (error) {
     return new Response(`error: ${error.message}`, {
