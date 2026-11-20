@@ -1,5 +1,5 @@
 import { getPost, getRecentPosts, getRelatedPosts, } from "@/lib/server/posts";
-import { cn } from "@/lib/utils";
+import { cn, getDateString } from "@/lib/utils";
 import huayemao from "@/public/img/huayemao.svg";
 import { BackButton } from "./BackButton";
 import { ClientOnly } from "../ClientOnly";
@@ -10,7 +10,6 @@ import parseMDX from "@/lib/mdx/parseMDX";
 import Prose from "../Base/Prose";
 import { ActionButton } from "./ActionButton";
 import Link from "next/link";
-import PostTile from "../Tiles/PostTile";
 import { getBooksByPostId } from "@/lib/server/service/book";
 import TOC from "./toc";
 import { BookTile } from "../Tiles/BookTile";
@@ -89,25 +88,31 @@ export default async function Post({ data: post, relatedPosts: posts, books }: P
 
                 {/* 渲染知识库目录 */}
                 {post.type === "book" && post.posts && post.posts.length > 0 && (
-                  <div className="mb-10 p-4 bg-muted-50 dark:bg-muted-800 rounded-lg border border-muted-200 dark:border-muted-700">
-                    <h3 className="text-xl font-medium text-muted-800 dark:text-white mb-4">知识库目录</h3>
-                    <ul className="space-y-3">
-                      {post.posts.map((item: any) => {
-                        /* @ts-ignore */
-                        const itemUrl = item.cover_image?.src?.small || item.cover_image?.dataURLs?.small || item.cover_image?.src?.large || '/img/covers/cover-1.svg';
-                        /* @ts-ignore */
-                        const itemBlurDataURL = item.cover_image?.dataURLs?.blur;
-                        return (
-                          <PostTile
-                            key={item.id}
-                            post={item}
-                            url={itemUrl}
-                            blurDataURL={itemBlurDataURL}
-                            type="mini"
-                            rounded={true}
-                          />
-                        );
-                      })}
+                  <div className="mb-10 p-5 md:p-6 bg-white dark:bg-muted-800 rounded-2xl border border-muted-200 dark:border-muted-700">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="font-heading text-lg font-medium text-muted-800 dark:text-white leading-6">
+                        知识库目录
+                      </h3>
+                      <span className="text-xs text-muted-400">
+                        共 {post.posts.length} 篇
+                      </span>
+                    </div>
+                    <ul className="w-full space-y-2.5">
+                      {post.posts.map((item: any) => (
+                        <li key={item.id}>
+                          <Link
+                            href={"/posts/" + item.id}
+                            className="group flex items-center justify-between gap-2"
+                          >
+                            <span className="text-sm text-muted-600 dark:text-muted-400 group-hover:text-primary-600 dark:group-hover:text-primary-400 truncate flex-1 transition-colors">
+                              {item.title}
+                            </span>
+                            <span className="text-xs text-muted-400 whitespace-nowrap">
+                              {item.updated_at ? getDateString(item.updated_at) : ""}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
                     </ul>
                   </div>
                 )}
