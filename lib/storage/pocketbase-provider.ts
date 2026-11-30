@@ -5,6 +5,30 @@ export class PocketBaseStorageProvider implements FileStorageProvider {
   private pb: PocketBase;
   private collectionName: string;
   private authPromise: Promise<void> | null = null;
+  private recordCache = new Map<string, any>();
+
+  private cacheRecord(fileName: string, record: any) {
+    if (this.recordCache.size >= 2000) {
+      const firstKey = this.recordCache.keys().next().value;
+      if (firstKey) this.recordCache.delete(firstKey);
+    }
+    this.recordCache.set(fileName, record);
+  }
+
+  private async findRecordByName(fileName: string) {
+    const cached = this.recordCache.get(fileName);
+    if (cached) return cached;
+
+    const records = await this.pb.collection(this.collectionName).getList(1, 1, {
+      filter: `name = "${fileName}"`,
+      $autoCancel: false,
+    });
+    if (records.items.length === 0) return null;
+
+    const record = records.items[0];
+    this.cacheRecord(fileName, record);
+    return record;
+  }
 
   constructor(
     private url: string,
@@ -65,6 +89,7 @@ export class PocketBaseStorageProvider implements FileStorageProvider {
       formData.append('size', String(fileData.size));
 
       const record = await this.pb.collection(this.collectionName).create(formData);
+      this.cacheRecord(fileData.fileName, record);
 
       return {
         fileName: fileData.fileName,
@@ -79,15 +104,11 @@ export class PocketBaseStorageProvider implements FileStorageProvider {
   async getFile(fileName: string): Promise<Buffer | null> {
     try {
       return await this.withAuthRetry(async () => {
-        const records = await this.pb.collection(this.collectionName).getList(1, 1, {
-          filter: `name = "${fileName}"`,
-        });
-
-        if (records.items.length === 0) {
+        const record = await this.findRecordByName(fileName);
+        if (!record) {
           return null;
         }
 
-        const record = records.items[0];
         const fileUrl = this.pb.files.getURL(record, record.file);
 
         const response = await fetch(fileUrl);
@@ -107,19 +128,14 @@ export class PocketBaseStorageProvider implements FileStorageProvider {
   async getFileStream(fileName: string, isThumbnail?: boolean): Promise<ReadableStream<Uint8Array> | null> {
     try {
       return await this.withAuthRetry(async () => {
-        const records = await this.pb.collection(this.collectionName).getList(1, 1, {
-          filter: `name = "${fileName}"`,
-          $autoCancel: false,
-        });
-
-        if (records.items.length === 0) {
+        const record = await this.findRecordByName(fileName);
+        if (!record) {
           return null;
         }
 
-        const record = records.items[0];
         // 对于缩略图，添加查询参数
         const fileUrl = isThumbnail
-          ? this.pb.files.getURL(record, record.file, { thumb: '100x100' })
+          ? this.pb.files.getURL(record, record.file, { thumb: '240x240' })
           : this.pb.files.getURL(record, record.file);
 
         const response = await fetch(fileUrl);
@@ -138,15 +154,14 @@ export class PocketBaseStorageProvider implements FileStorageProvider {
   async deleteFile(fileName: string): Promise<boolean> {
     try {
       return await this.withAuthRetry(async () => {
-        const records = await this.pb.collection(this.collectionName).getList(1, 1, {
-          filter: `name = "${fileName}"`,
-        });
+        const record = await this.findRecordByName(fileName);
+        this.recordCache.delete(fileName);
 
-        if (records.items.length === 0) {
+        if (!record) {
           return false;
         }
 
-        await this.pb.collection(this.collectionName).delete(records.items[0].id);
+        await this.pb.collection(this.collectionName).delete(record.id);
         return true;
       });
     } catch (error) {

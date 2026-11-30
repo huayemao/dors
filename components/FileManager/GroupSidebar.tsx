@@ -20,7 +20,7 @@ interface Props {
   groups: FileGroupItem[];
   totalCount: number;
   ungroupedCount: number;
-  unreferencedCount: number;
+  unreferencedCount: number | null;
   selectedGroupId: GroupSelectType;
   onSelectGroup: (groupId: GroupSelectType) => void;
   onOpenCreateGroup: () => void;
@@ -153,7 +153,7 @@ export function GroupSidebar({
                 : "bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300"
             }`}
           >
-            {unreferencedCount}
+            {unreferencedCount ?? "…"}
           </span>
         </button>
       </div>

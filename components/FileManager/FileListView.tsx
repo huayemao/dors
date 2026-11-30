@@ -22,6 +22,7 @@ import {
   CheckSquareIcon,
   SquareIcon,
   ExternalLinkIcon,
+  ZoomInIcon,
 } from "lucide-react";
 import { BaseDropdown, BaseDropdownItem } from "@glint-ui/react";
 import toast from "react-hot-toast";
@@ -30,6 +31,7 @@ interface Props {
   files: FileItem[];
   selectedIds: number[];
   onToggleSelect: (id: number) => void;
+  onPreviewImage: (file: FileItem) => void;
   onOpenReference: (file: FileItem) => void;
   onOpenEditName: (file: FileItem) => void;
   onOpenReupload: (file: FileItem) => void;
@@ -41,6 +43,7 @@ export function FileListView({
   files,
   selectedIds,
   onToggleSelect,
+  onPreviewImage,
   onOpenReference,
   onOpenEditName,
   onOpenReupload,
@@ -103,6 +106,7 @@ export function FileListView({
               const uploadDate = file.createdAt
                 ? getDateStr(new Date(file.createdAt))
                 : "未知时间";
+              const rawFilePath = `/api/files/${encodeURIComponent(file.name)}`;
 
               return (
                 <tr
@@ -130,19 +134,45 @@ export function FileListView({
                   </td>
 
                   {/* 缩略图 */}
-                  <td className="py-2 px-4 text-center">
-                    <div className="w-10 h-10 rounded-lg overflow-hidden bg-muted-100 dark:bg-muted-800 border border-muted-200/60 dark:border-muted-700 flex items-center justify-center mx-auto">
-                      {isImage ? (
+                  <td
+                    className="py-2 px-4 text-center"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {isImage ? (
+                      <button
+                        type="button"
+                        onClick={() => onPreviewImage(file)}
+                        className="group/thumb relative w-10 h-10 rounded-lg overflow-hidden bg-muted-100 dark:bg-muted-800 border border-muted-200/60 dark:border-muted-700 flex items-center justify-center mx-auto"
+                        title="点击查看原图"
+                      >
                         <img
-                          src={`${SITE_META.url}/api/files/${file.name}?thumbnail=true`}
+                          src={`${rawFilePath}?thumbnail=true`}
                           alt={file.displayName}
                           loading="lazy"
-                          className="h-full w-full object-cover"
+                          decoding="async"
+                          className="h-full w-full object-cover transition-transform group-hover/thumb:scale-110"
+                          onError={(e) => {
+                            const img = e.currentTarget;
+                            if (img.src.includes("thumbnail=true")) {
+                              img.src = rawFilePath;
+                            }
+                          }}
                         />
-                      ) : (
+                        <span className="absolute inset-0 bg-black/40 opacity-0 group-hover/thumb:opacity-100 transition-opacity flex items-center justify-center text-white">
+                          <ZoomInIcon className="w-4 h-4" />
+                        </span>
+                      </button>
+                    ) : (
+                      <a
+                        href={rawFilePath}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-10 h-10 rounded-lg overflow-hidden bg-muted-100 dark:bg-muted-800 border border-muted-200/60 dark:border-muted-700 flex items-center justify-center mx-auto hover:border-primary-400 transition-colors"
+                        title="在新标签页打开文件"
+                      >
                         <FileIcon className="w-5 h-5 text-muted-400" />
-                      )}
-                    </div>
+                      </a>
+                    )}
                   </td>
 
                   {/* 文件名 */}
@@ -197,6 +227,26 @@ export function FileListView({
                   {/* 操作 */}
                   <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                     <div className="inline-flex items-center gap-1">
+                      {isImage ? (
+                        <button
+                          type="button"
+                          onClick={() => onPreviewImage(file)}
+                          className="p-1 rounded-md text-muted-400 hover:text-primary-500 hover:bg-muted-100 dark:hover:bg-muted-800 transition-colors"
+                          title="查看原图"
+                        >
+                          <ZoomInIcon className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <a
+                          href={rawFilePath}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1 rounded-md text-muted-400 hover:text-primary-500 hover:bg-muted-100 dark:hover:bg-muted-800 transition-colors"
+                          title="在新标签页打开文件"
+                        >
+                          <ExternalLinkIcon className="w-4 h-4" />
+                        </a>
+                      )}
                       <button
                         type="button"
                         onClick={(e) => handleCopyMarkdown(file, e)}
@@ -229,6 +279,21 @@ export function FileListView({
                           </button>
                         )}
                       >
+                        {isImage ? (
+                          <BaseDropdownItem
+                            start={<ZoomInIcon className="w-4 h-4 text-primary-500" />}
+                            title="查看原图"
+                            onClick={() => onPreviewImage(file)}
+                          />
+                        ) : (
+                          <BaseDropdownItem
+                            start={<ExternalLinkIcon className="w-4 h-4 text-primary-500" />}
+                            title="新标签页打开"
+                            onClick={() =>
+                              window.open(rawFilePath, "_blank", "noopener,noreferrer")
+                            }
+                          />
+                        )}
                         <BaseDropdownItem
                           start={<BookOpenIcon className="w-4 h-4 text-primary-500" />}
                           title="查看文章引用"

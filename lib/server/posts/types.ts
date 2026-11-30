@@ -38,6 +38,7 @@ export type getPostOptions = PaginateOptions & {
   unCategorized?: boolean;
   protected?: boolean;
   includeHiddenCategories?: boolean;
+  includeFeatured?: boolean;
   type?: PostType;
   search?: string;
 };

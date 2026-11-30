@@ -86,11 +86,19 @@ export function FileReferenceModal({ file, open, onClose }: Props) {
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-xl bg-muted-50 dark:bg-muted-900/50 border border-muted-200 dark:border-muted-700">
           <div className="h-20 w-20 rounded-lg overflow-hidden bg-muted-100 dark:bg-muted-800 flex items-center justify-center flex-shrink-0 border border-muted-200 dark:border-muted-700">
             {isImage ? (
-              <img
-                src={`${SITE_META.url}/api/files/${file.name}?thumbnail=true`}
-                alt={file.displayName}
-                className="h-full w-full object-cover"
-              />
+              <a
+                href={`/api/files/${encodeURIComponent(file.name)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-full w-full block"
+                title="点击在新标签页查看原图"
+              >
+                <img
+                  src={`/api/files/${encodeURIComponent(file.name)}?thumbnail=true`}
+                  alt={file.displayName}
+                  className="h-full w-full object-cover hover:scale-105 transition-transform"
+                />
+              </a>
             ) : (
               <FileTextIcon className="w-10 h-10 text-muted-400" />
             )}

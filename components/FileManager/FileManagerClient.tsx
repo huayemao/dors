@@ -11,6 +11,7 @@ import { FileReferenceModal } from "./FileReferenceModal";
 import { GroupManageModal } from "./GroupManageModal";
 import { MoveGroupModal } from "./MoveGroupModal";
 import { UploadModal } from "./UploadModal";
+import { ImagePreviewModal } from "./ImagePreviewModal";
 import { FileEditName } from "../FileEditName";
 import { FileReuploadModal } from "../FileReuploadModal";
 import { Modal } from "../Base/Modal";
@@ -24,7 +25,7 @@ interface Props {
   groups: FileGroupItem[];
   totalCount: number;
   ungroupedCount: number;
-  unreferencedCount: number;
+  unreferencedCount: number | null;
   currentPage: number;
   perPage: number;
   currentSearch: string;
@@ -85,6 +86,7 @@ export function FileManagerClient({
   }, [currentPage, currentGroupId, currentType, currentSearch]);
 
   // 各类弹窗状态
+  const [previewFile, setPreviewFile] = useState<FileItem | null>(null);
   const [referenceFile, setReferenceFile] = useState<FileItem | null>(null);
   const [editNameFile, setEditNameFile] = useState<FileItem | null>(null);
   const [reuploadFile, setReuploadFile] = useState<FileItem | null>(null);
@@ -93,6 +95,43 @@ export function FileManagerClient({
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
   const [groupToEdit, setGroupToEdit] = useState<FileGroupItem | null>(null);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+
+  // 未被引用文件数：若服务端未缓存，在客户端异步拉取，避免阻塞页面打开
+  const [asyncUnreferencedCount, setAsyncUnreferencedCount] = useState<number | null>(
+    unreferencedCount
+  );
+
+  useEffect(() => {
+    if (unreferencedCount !== null) {
+      setAsyncUnreferencedCount(unreferencedCount);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/files/unreferenced-count")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data && typeof data.unreferencedCount === "number") {
+          setAsyncUnreferencedCount(data.unreferencedCount);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [unreferencedCount, totalCount]);
+
+  const imageFilesOnPage = useMemo(
+    () => files.filter((f) => f.mimeType.startsWith("image/")),
+    [files]
+  );
+
+  const moveDefaultGroupId = useMemo(() => {
+    if (moveGroupFiles.length === 1) {
+      const target = files.find((f) => f.id === moveGroupFiles[0]);
+      if (target) return target.groupId ?? null;
+    }
+    return typeof currentGroupId === "number" ? currentGroupId : null;
+  }, [moveGroupFiles, files, currentGroupId]);
 
   // 更新 URL 参数辅助函数
   const updateUrl = (updates: Record<string, string | null | undefined>) => {
@@ -238,7 +277,7 @@ export function FileManagerClient({
               groups={groups}
               totalCount={totalCount}
               ungroupedCount={ungroupedCount}
-              unreferencedCount={unreferencedCount}
+              unreferencedCount={asyncUnreferencedCount}
               selectedGroupId={currentGroupId}
               onSelectGroup={handleSelectGroup}
               onOpenCreateGroup={() => {
@@ -299,6 +338,7 @@ export function FileManagerClient({
                   files={files}
                   selectedIds={selectedIds}
                   onToggleSelect={handleToggleSelect}
+                  onPreviewImage={(file) => setPreviewFile(file)}
                   onOpenReference={(file) => setReferenceFile(file)}
                   onOpenEditName={(file) => setEditNameFile(file)}
                   onOpenReupload={(file) => setReuploadFile(file)}
@@ -310,6 +350,7 @@ export function FileManagerClient({
                   files={files}
                   selectedIds={selectedIds}
                   onToggleSelect={handleToggleSelect}
+                  onPreviewImage={(file) => setPreviewFile(file)}
                   onOpenReference={(file) => setReferenceFile(file)}
                   onOpenEditName={(file) => setEditNameFile(file)}
                   onOpenReupload={(file) => setReuploadFile(file)}
@@ -364,13 +405,19 @@ export function FileManagerClient({
         }}
         fileIds={moveGroupFiles}
         groups={groups}
-        currentGroupId={
-          typeof currentGroupId === "number" ? currentGroupId : null
-        }
+        currentGroupId={moveDefaultGroupId}
         onSuccess={() => {
           setSelectedIds([]);
           router.refresh();
         }}
+      />
+
+      {/* 弹窗：查看原图大图 */}
+      <ImagePreviewModal
+        file={previewFile}
+        imageFiles={imageFilesOnPage}
+        onClose={() => setPreviewFile(null)}
+        onSelectFile={(f) => setPreviewFile(f)}
       />
 
       {/* 弹窗：上传文件 */}

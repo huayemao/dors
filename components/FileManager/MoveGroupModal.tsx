@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Modal } from "@/components/Base/Modal";
 import { BaseButton } from "@glint-ui/react";
-import { FolderIcon, MoveRightIcon, CheckIcon, LayersIcon } from "lucide-react";
+import { MoveRightIcon, CheckIcon, LayersIcon } from "lucide-react";
 import { FileGroupItem } from "./types";
 import toast from "react-hot-toast";
 
@@ -29,38 +29,30 @@ export function MoveGroupModal({
   );
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (open) {
+      setSelectedGroupId(currentGroupId ?? null);
+    }
+  }, [open, currentGroupId]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (fileIds.length === 0) return;
 
     setSubmitting(true);
     try {
-      if (fileIds.length === 1) {
-        // Single file update
-        const res = await fetch(`/api/files/${fileIds[0]}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ groupId: selectedGroupId }),
-        });
-        if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.error || "移动失败");
-        }
-      } else {
-        // Batch move
-        const res = await fetch("/api/files/batch", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "move",
-            fileIds,
-            groupId: selectedGroupId,
-          }),
-        });
-        if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.error || "批量移动失败");
-        }
+      const res = await fetch("/api/files/batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "move",
+          fileIds,
+          groupId: selectedGroupId,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "移动分组失败");
       }
 
       toast.success(

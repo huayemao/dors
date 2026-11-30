@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { Modal } from "@/components/Base/Modal";
 import { BaseButton, BaseProgress } from "@glint-ui/react";
 import {
@@ -34,6 +34,12 @@ export function UploadModal({
     defaultGroupId ?? null
   );
   const [uploadOriginal, setUploadOriginal] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setSelectedGroupId(defaultGroupId ?? null);
+    }
+  }, [open, defaultGroupId]);
   const [files, setFiles] = useState<File[]>([]);
   const [progress, setProgress] = useState(0);
   const [stage, setStage] = useState<"idle" | "uploading" | "done">("idle");

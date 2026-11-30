@@ -220,7 +220,8 @@ export async function getFeaturedPostIds() {
 }
 
 async function getAllPosts(options: getPostOptions = {}) {
-  const featurePosts = await getFeaturedPostIds();
+  const shouldExcludeFeatured = !options.includeFeatured && options.type !== "book";
+  const featurePosts = shouldExcludeFeatured ? await getFeaturedPostIds() : [];
   const { take, skip } = getPrismaPaginationParams(options);
   const whereInput: Prisma.Enumerable<Prisma.postsWhereInput> =
     await getWhereInput(options);
@@ -228,11 +229,15 @@ async function getAllPosts(options: getPostOptions = {}) {
   const res = await prisma.posts.findMany({
     where: {
       AND: whereInput,
-      NOT: {
-        id: {
-          in: featurePosts,
-        },
-      },
+      ...(featurePosts.length > 0
+        ? {
+            NOT: {
+              id: {
+                in: featurePosts,
+              },
+            },
+          }
+        : {}),
     },
     orderBy: {
       updated_at: "desc",

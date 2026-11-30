@@ -49,12 +49,12 @@ export class DatabaseStorageProvider implements FileStorageProvider {
 
     const buffer = Buffer.from(file.data || []);
     
-    // 对于缩略图，生成100x100的缩略图
+    // 对于缩略图，生成240x240的缩略图
     if (isThumbnail && file.mimeType?.startsWith('image/')) {
       try {
         const sharp = await import('sharp');
         const resizedBuffer = await sharp.default(buffer)
-          .resize(100, 100, { fit: 'cover' })
+          .resize(240, 240, { fit: 'cover' })
           .toBuffer();
         const blob = new Blob([resizedBuffer.buffer as ArrayBuffer]);
         return blob.stream();

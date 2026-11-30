@@ -22,6 +22,7 @@ import {
   CheckSquareIcon,
   SquareIcon,
   ExternalLinkIcon,
+  ZoomInIcon,
 } from "lucide-react";
 import { BaseDropdown, BaseDropdownItem } from "@glint-ui/react";
 import toast from "react-hot-toast";
@@ -30,6 +31,7 @@ interface Props {
   files: FileItem[];
   selectedIds: number[];
   onToggleSelect: (id: number) => void;
+  onPreviewImage: (file: FileItem) => void;
   onOpenReference: (file: FileItem) => void;
   onOpenEditName: (file: FileItem) => void;
   onOpenReupload: (file: FileItem) => void;
@@ -41,6 +43,7 @@ export function FileGridView({
   files,
   selectedIds,
   onToggleSelect,
+  onPreviewImage,
   onOpenReference,
   onOpenEditName,
   onOpenReupload,
@@ -100,11 +103,20 @@ export function FileGridView({
         const uploadDate = file.createdAt
           ? getDateStr(new Date(file.createdAt))
           : "未知时间";
+        const rawFilePath = `/api/files/${encodeURIComponent(file.name)}`;
 
         return (
           <div
             key={file.id}
             onClick={() => onToggleSelect(file.id)}
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              if (isImage) {
+                onPreviewImage(file);
+              } else {
+                window.open(rawFilePath, "_blank", "noopener,noreferrer");
+              }
+            }}
             className={`group relative flex flex-col rounded-2xl border bg-white dark:bg-muted-900 cursor-pointer transition-all duration-200 hover:shadow-lg hover:z-20 focus-within:z-30 ${
               isSelected
                 ? "border-primary-500 ring-2 ring-primary-500/20 shadow-md bg-primary-50/10 dark:bg-primary-950/10"
@@ -153,6 +165,21 @@ export function FileGridView({
                     </button>
                   )}
                 >
+                  {isImage ? (
+                    <BaseDropdownItem
+                      start={<ZoomInIcon className="w-4 h-4 text-primary-500" />}
+                      title="查看原图"
+                      onClick={() => onPreviewImage(file)}
+                    />
+                  ) : (
+                    <BaseDropdownItem
+                      start={<ExternalLinkIcon className="w-4 h-4 text-primary-500" />}
+                      title="新标签页打开"
+                      onClick={() =>
+                        window.open(rawFilePath, "_blank", "noopener,noreferrer")
+                      }
+                    />
+                  )}
                   <BaseDropdownItem
                     start={<BookOpenIcon className="w-4 h-4 text-primary-500" />}
                     title="查看文章引用"
@@ -195,16 +222,50 @@ export function FileGridView({
             {/* 预览展示区 */}
             <div className="relative aspect-[4/3] w-full rounded-t-2xl bg-muted-100/60 dark:bg-muted-800/50 flex items-center justify-center overflow-hidden border-b border-muted-100 dark:border-muted-800">
               {isImage ? (
-                <img
-                  src={`${SITE_META.url}/api/files/${file.name}?thumbnail=true`}
-                  alt={file.displayName}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  onError={(e) => {
-                    // Fallback on thumbnail error
-                    (e.target as HTMLElement).style.display = "none";
-                  }}
-                />
+                <>
+                  <img
+                    src={`${rawFilePath}?thumbnail=true`}
+                    alt={file.displayName}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (img.src.includes("thumbnail=true")) {
+                        img.src = rawFilePath;
+                      } else {
+                        img.style.display = "none";
+                      }
+                    }}
+                  />
+                  {/* 悬浮原图快捷按钮 */}
+                  <div
+                    className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 pointer-events-none"
+                  >
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onPreviewImage(file);
+                      }}
+                      className="pointer-events-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-black/70 hover:bg-black/90 text-white text-xs font-medium shadow-md backdrop-blur-sm transition-transform hover:scale-105"
+                      title="预览高清原图"
+                    >
+                      <ZoomInIcon className="w-3.5 h-3.5" />
+                      <span>查看原图</span>
+                    </button>
+                    <a
+                      href={rawFilePath}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="pointer-events-auto p-1.5 rounded-full bg-black/70 hover:bg-black/90 text-white shadow-md backdrop-blur-sm transition-transform hover:scale-105"
+                      title="在新标签页打开原图"
+                    >
+                      <ExternalLinkIcon className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </>
               ) : isVideo ? (
                 <div className="flex flex-col items-center gap-1 text-purple-500">
                   <VideoIcon className="w-10 h-10 stroke-1" />
@@ -278,6 +339,31 @@ export function FileGridView({
                   <BookOpenIcon className="w-3 h-3" />
                   <span>查看引用</span>
                 </button>
+
+                {isImage ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onPreviewImage(file);
+                    }}
+                    className="p-1 rounded-lg text-muted-500 hover:text-primary-600 hover:bg-muted-100 dark:hover:bg-muted-800 transition-colors"
+                    title="查看高清原图"
+                  >
+                    <ZoomInIcon className="w-3.5 h-3.5" />
+                  </button>
+                ) : (
+                  <a
+                    href={rawFilePath}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="p-1 rounded-lg text-muted-500 hover:text-primary-600 hover:bg-muted-100 dark:hover:bg-muted-800 transition-colors"
+                    title="在新标签页打开文件"
+                  >
+                    <ExternalLinkIcon className="w-3.5 h-3.5" />
+                  </a>
+                )}
 
                 <button
                   type="button"

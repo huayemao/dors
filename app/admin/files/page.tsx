@@ -1,9 +1,11 @@
 import prisma from "@/lib/prisma";
 import mime from "mime";
-import { ClientOnly } from "@/components/ClientOnly";
 import { FileManagerClient } from "@/components/FileManager/FileManagerClient";
 import { FileItem, FileGroupItem, GroupSelectType } from "@/components/FileManager/types";
-import { getReferencedFileNames } from "@/lib/server/files/references";
+import {
+  getCachedReferencedFileNames,
+  getReferencedFileNames,
+} from "@/lib/server/files/references";
 
 const PER_PAGE = 24;
 
@@ -40,13 +42,17 @@ export default async function AdminFilesPage(props: PageProps) {
 
   // 2. 分组条件与引用状态过滤
   let parsedGroupId: GroupSelectType = "all";
+  let refNamesForUnreferenced: Set<string> | null = null;
   if (groupParam === "ungrouped") {
     parsedGroupId = "ungrouped";
     whereAndClauses.push({ groupId: null });
   } else if (groupParam === "unreferenced") {
     parsedGroupId = "unreferenced";
-    const refNames = await getReferencedFileNames();
-    whereAndClauses.push({ name: { notIn: Array.from(refNames) } });
+    refNamesForUnreferenced = await getReferencedFileNames();
+    const refList = Array.from(refNamesForUnreferenced);
+    if (refList.length > 0) {
+      whereAndClauses.push({ name: { notIn: refList } });
+    }
   } else if (groupParam && groupParam !== "all") {
     const gid = parseInt(groupParam, 10);
     if (!isNaN(gid)) {
@@ -122,8 +128,12 @@ export default async function AdminFilesPage(props: PageProps) {
       break;
   }
 
-  // 并行拉取列表、过滤总数、所有分组统计、全量文件总数、未分组文件总数、引用文件名集合
-  const [rawFiles, totalFilteredItems, rawGroups, totalCount, ungroupedCount, refFileNames] =
+  // 仅当内存缓存已命中或当前就在“未被引用”分组时同步统计未引用数，避免全表扫描文章阻塞首屏打开
+  const activeRefNames = refNamesForUnreferenced ?? getCachedReferencedFileNames();
+  const activeRefList = activeRefNames ? Array.from(activeRefNames) : null;
+
+  // 并行拉取列表、过滤总数、所有分组统计、全量文件总数、未分组文件总数
+  const [rawFiles, totalFilteredItems, rawGroups, totalCount, ungroupedCount, referencedInDbCount] =
     await Promise.all([
       prisma.file.findMany({
         where: whereClause,
@@ -160,16 +170,27 @@ export default async function AdminFilesPage(props: PageProps) {
       }),
       prisma.file.count(),
       prisma.file.count({ where: { groupId: null } }),
-      getReferencedFileNames(),
+      activeRefList !== null
+        ? activeRefList.length > 0
+          ? prisma.file.count({ where: { name: { in: activeRefList } } })
+          : Promise.resolve(0)
+        : Promise.resolve(null),
     ]);
 
-  // 计算未被引用文件总数
-  const referencedInDbCount = await prisma.file.count({
-    where: { name: { in: Array.from(refFileNames) } },
-  });
-  const unreferencedCount = Math.max(0, totalCount - referencedInDbCount);
+  const unreferencedCount =
+    referencedInDbCount !== null
+      ? Math.max(0, totalCount - referencedInDbCount)
+      : null;
 
-  await addMimeTypes(rawFiles);
+  const missingMimeItems = rawFiles.filter((e) => !e.mimeType || !e.mimeType.trim());
+  if (missingMimeItems.length > 0) {
+    for (const item of missingMimeItems) {
+      item.mimeType = mime.getType(item.name) || "application/octet-stream";
+    }
+    void backfillMimeTypes(missingMimeItems).catch((err) => {
+      console.error("Failed to backfill mimeTypes:", err);
+    });
+  }
 
   // 格式化输出，处理 BigInt 为字符串以避免客户端序列化报错
   const formattedFiles: FileItem[] = rawFiles.map((f) => ({
@@ -196,51 +217,36 @@ export default async function AdminFilesPage(props: PageProps) {
 
   return (
     <div className="w-full pb-10">
-      <ClientOnly>
-        <FileManagerClient
-          files={formattedFiles}
-          totalItems={totalFilteredItems}
-          groups={formattedGroups}
-          totalCount={totalCount}
-          ungroupedCount={ungroupedCount}
-          unreferencedCount={unreferencedCount}
-          currentPage={page}
-          perPage={PER_PAGE}
-          currentSearch={searchTerm}
-          currentGroupId={parsedGroupId}
-          currentSort={sortParam}
-          currentType={typeParam}
-        />
-      </ClientOnly>
+      <FileManagerClient
+        files={formattedFiles}
+        totalItems={totalFilteredItems}
+        groups={formattedGroups}
+        totalCount={totalCount}
+        ungroupedCount={ungroupedCount}
+        unreferencedCount={unreferencedCount}
+        currentPage={page}
+        perPage={PER_PAGE}
+        currentSearch={searchTerm}
+        currentGroupId={parsedGroupId}
+        currentSort={sortParam}
+        currentType={typeParam}
+      />
     </div>
   );
 }
 
-async function addMimeTypes(
+async function backfillMimeTypes(
   list: {
     id: number;
-    name: string;
-    displayName?: string;
-    size: bigint | null;
     mimeType: string;
   }[]
 ) {
-  const lackMTIds = list.filter((e) => !e.mimeType || !e.mimeType.trim());
-  const res = lackMTIds.map((e) => ({
-    ...e,
-    mimeType: mime.getType(e.name) || "application/octet-stream",
-  }));
-
-  if (res.length) {
-    for (const item of res) {
-      await prisma.file.updateMany({
-        data: {
-          mimeType: item.mimeType,
-        },
-        where: {
-          id: item.id,
-        },
-      });
-    }
-  }
+  await Promise.all(
+    list.map((item) =>
+      prisma.file.updateMany({
+        data: { mimeType: item.mimeType },
+        where: { id: item.id },
+      })
+    )
+  );
 }
