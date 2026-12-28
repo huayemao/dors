@@ -63,9 +63,10 @@ export type PostEditorProps = {
   post: Awaited<ReturnType<typeof getPost>>;
   mdxContent?: any;
   basePath: string;
+  defaultType?: string;
 };
 
-export function PostEditorContent({ post, mdxContent }: PostEditorProps) {
+export function PostEditorContent({ post, mdxContent, defaultType }: PostEditorProps) {
   const categories = useContext(CategoriesContext);
   const [reserveUpdateTime, setReserveUpdateTime] = useState(false);
   const [isProtected, setProtected] = useState(post?.protected || false);
@@ -79,8 +80,8 @@ export function PostEditorContent({ post, mdxContent }: PostEditorProps) {
   }, [post]);
 
   const postType = useMemo(() => {
-    return post?.type || "normal";
-  }, [post]);
+    return post?.type || defaultType || "normal";
+  }, [post, defaultType]);
 
   const handleOnSubmit: FormEventHandler<HTMLFormElement> = (e) => {
     setSaving(true);
@@ -173,6 +174,10 @@ export function PostEditorContent({ post, mdxContent }: PostEditorProps) {
                   {
                     label: "知识库",
                     value: "book",
+                  },
+                  {
+                    label: "小工具",
+                    value: "tool",
                   },
                 ]}
               ></SelectWithName>

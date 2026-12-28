@@ -28,7 +28,11 @@ export default async function PostsPage(
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold text-muted-700 dark:text-white">文章管理</h1>
-        <BaseButtonAction href={"/admin/posts/create"}>创建文章</BaseButtonAction>
+        <div className="flex items-center gap-2">
+          <BaseButtonAction href={"/admin/tools"}>小工具管理</BaseButtonAction>
+          <BaseButtonAction href={"/admin/posts/create?type=tool"}>创建小工具</BaseButtonAction>
+          <BaseButtonAction href={"/admin/posts/create"}>创建文章</BaseButtonAction>
+        </div>
       </div>
       <Panel title="文章列表" className="max-w-full">
         <PostSearch />
