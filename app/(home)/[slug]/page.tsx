@@ -6,6 +6,12 @@ import { getPost, getPostBySlug, getPostIds } from "@/lib/server/posts";
 import { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
+import { PostLangSync } from "@/components/Post/PostLangSync";
+import {
+  getOgLocale,
+  getPostLang,
+  getPostStrings,
+} from "@/lib/isomorphic/postLocale";
 import { isBuildPhase } from "@/lib/prisma";
 
 export const revalidate = 36000;
@@ -57,13 +63,18 @@ export async function generateMetadata(
 
   const coverImageUrl = (post.cover_image as any)?.src?.large || '/img/covers/cover-1.svg';
   const smallImage = (post.cover_image as any)?.dataURLs?.small;
+  const lang = getPostLang(post.meta);
+  const strings = getPostStrings(lang);
 
   return {
-    title: `${post.title}`,
+    title: lang
+      ? { absolute: `${post.title} | ${strings.siteName}` }
+      : `${post.title}`,
     description: abstract,
     abstract: abstract,
     keywords,
     openGraph: {
+      locale: getOgLocale(lang),
       description: abstract || "",
       images: [
         SITE_META.url +
@@ -73,6 +84,13 @@ export async function generateMetadata(
         smallImage,
       ].filter(Boolean),
     },
+    ...(lang
+      ? {
+          other: {
+            "content-language": lang,
+          },
+        }
+      : {}),
   };
 }
 
@@ -94,13 +112,16 @@ export default async function page(props) {
     return redirect("/notes/" + params.id);
   }
 
+  const lang = getPostLang(post.meta);
+
   return (
-    <>
+    <div lang={lang}>
+      <PostLangSync lang={lang} />
       <section className="container mx-auto py-16 px-6">
         <Prose content={post.content} className="max-w-full" />
       </section>
       {/* 这里只是为了能在 mdx 中动态使用这个  class ... */}
       <div className="lg:grid-cols-4"></div>
-    </>
+    </div>
   );
 }

@@ -6,6 +6,11 @@ import { notFound, redirect } from "next/navigation";
 import { renderPost } from "./renderPost";
 import { getPostByIdOrSlug } from "@/lib/server/service/post";
 import { getBooksByPostId } from "@/lib/server/service/book";
+import {
+  getOgLocale,
+  getPostLang,
+  getPostStrings,
+} from "@/lib/isomorphic/postLocale";
 
 import { isBuildPhase } from "@/lib/prisma";
 
@@ -65,13 +70,16 @@ export async function generateMetadata(
 
   const coverImageUrl = (post.cover_image as any)?.src?.large || '/img/sprout.svg';
   const smallImage = (post.cover_image as any)?.dataURLs?.small;
+  const lang = getPostLang(post.meta);
+  const strings = getPostStrings(lang);
 
   return {
-    title,
+    title: lang ? { absolute: `${title} | ${strings.siteName}` } : title,
     description: abstract,
     abstract: abstract,
     keywords,
     openGraph: {
+      locale: getOgLocale(lang),
       description: abstract || "",
       images: [
         SITE_META.url +
@@ -81,6 +89,13 @@ export async function generateMetadata(
         smallImage,
       ].filter(Boolean),
     },
+    ...(lang
+      ? {
+          other: {
+            "content-language": lang,
+          },
+        }
+      : {}),
   };
 }
 

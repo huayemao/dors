@@ -3,13 +3,14 @@ import { MiniPostTile } from "../Tiles/MiniPostTile";
 
 type Props = {
   posts: any[];
+  title?: string;
 };
 
-export default function RelatedContent({ posts }: Props) {
+export default function RelatedContent({ posts, title = "相关内容" }: Props) {
   return (
     <div>
       <BaseHeading as="h3" className="font-heading text-muted-800 dark:text-white font-semibold text-lg mb-6">
-        相关内容
+        {title}
       </BaseHeading>
       <ul className="space-y-6">
         {posts.map((e) => (

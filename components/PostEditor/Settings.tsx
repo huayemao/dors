@@ -134,6 +134,77 @@ const CoverImageSetting = ({
   );
 };
 
+const LangSetting = ({
+  postId,
+  currentMeta,
+}: {
+  postId: string;
+  currentMeta: unknown;
+}) => {
+  const existingMeta =
+    currentMeta && typeof currentMeta === "object" && !Array.isArray(currentMeta)
+      ? (currentMeta as Record<string, unknown>)
+      : {};
+  const initialLang =
+    typeof existingMeta.lang === "string" ? existingMeta.lang : "";
+  const [lang, setLang] = useState(initialLang);
+  const [loading, setLoading] = useState(false);
+
+  const handleSave = () => {
+    const nextMeta = { ...existingMeta };
+    if (lang.trim()) {
+      nextMeta.lang = lang.trim();
+    } else {
+      delete nextMeta.lang;
+    }
+
+    const formData = new FormData();
+    formData.append("id", postId);
+    formData.append("meta", JSON.stringify(nextMeta));
+    setLoading(true);
+    fetch("/api/updatePost", {
+      method: "POST",
+      body: formData,
+      headers: {
+        accept: "application/json",
+      },
+    })
+      .then((res) => {
+        if (res.status === 200) {
+          alert("修改成功");
+        }
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  };
+
+  return (
+    <div className="space-y-3">
+      <select
+        id="post_lang"
+        value={lang}
+        onChange={(e) => setLang(e.target.value)}
+        className="w-full rounded-md border border-muted-300 dark:border-muted-700 bg-white dark:bg-muted-800 px-3 py-2 text-sm text-muted-800 dark:text-muted-100"
+      >
+        <option value="">默认（中文 zh-CN）</option>
+        <option value="zh-CN">简体中文 (zh-CN)</option>
+        <option value="en">English (en)</option>
+        <option value="en-US">English - US (en-US)</option>
+        <option value="ja">日本語 (ja)</option>
+      </select>
+      <BaseButton
+        color="primary"
+        loading={loading}
+        className="w-full"
+        onClick={handleSave}
+      >
+        保存
+      </BaseButton>
+    </div>
+  );
+};
+
 export default function Settings({ params }) {
   const post = useContext(PostContext);
   const tags = useContext(TagsContext);
@@ -253,6 +324,12 @@ export default function Settings({ params }) {
           </div>
         </form>
         <SaveButton postId={String(post.id)}></SaveButton>
+      </Panel>
+      <Panel
+        title="页面语言"
+        description="为该文章单独配置语言（如 en、zh-CN），页面文案与 meta 标签将采用对应语言"
+      >
+        <LangSetting postId={String(post.id)} currentMeta={post.meta} />
       </Panel>
     </div>
   );

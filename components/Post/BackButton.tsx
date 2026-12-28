@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { JSX } from "react";
 interface Props extends React.HTMLAttributes<HTMLAnchorElement> {
-  children?: JSX.Element;
+  children?: React.ReactNode;
 }
 
 export const BackButton = ({ children, className }: Props) => {

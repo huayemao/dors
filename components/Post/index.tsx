@@ -13,6 +13,8 @@ import Link from "next/link";
 import { getBooksByPostId } from "@/lib/server/service/book";
 import TOC from "./toc";
 import { BookTile } from "../Tiles/BookTile";
+import { PostLangSync } from "./PostLangSync";
+import { getPostLang, getPostStrings } from "@/lib/isomorphic/postLocale";
 
 type Props = {
   data: Awaited<ReturnType<typeof getPost>>;
@@ -33,12 +35,15 @@ export default async function Post({ data: post, relatedPosts: posts, books }: P
   const blurDataURL = post.cover_image?.dataURLs?.blur;
 
   const excerpt = post.excerpt;
+  const lang = getPostLang(post.meta);
+  const strings = getPostStrings(lang);
 
   return (
-    <>
+    <div lang={lang}>
+      <PostLangSync lang={lang} />
       <PostHead
         post={{ ...post, excerpt }}
-        avatar={{ alt: "花野猫", src: huayemao }}
+        avatar={{ alt: strings.authorName, src: huayemao }}
         url={url}
         blurDataURL={blurDataURL}
       />
@@ -55,7 +60,7 @@ export default async function Post({ data: post, relatedPosts: posts, books }: P
             >
               <div className="w-full md:px-10 text-xl text-muted-800 leading-normal">
                 <div className="flex justify-between w-full mb-5 print:hidden">
-                  <BackButton />
+                  <BackButton>{strings.back}</BackButton>
                   <ActionButton post={post} posts={posts} toc={toc}/>
                 </div>
 
@@ -66,7 +71,7 @@ export default async function Post({ data: post, relatedPosts: posts, books }: P
                       <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                         <path d="M14.707 2.293a1 1 0 010 1.414l-10 10a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L4 10.586l8.293-8.293a1 1 0 011.414 0z" fillRule="evenodd" clipRule="evenodd"></path>
                       </svg>
-                      <span className="text-sm font-medium">本文收录于以下知识库</span>
+                      <span className="text-sm font-medium">{strings.inBooks}</span>
                     </div>
                     <div className="space-y-3">
                       {books.map((book) => (
@@ -91,10 +96,10 @@ export default async function Post({ data: post, relatedPosts: posts, books }: P
                   <div className="mb-10 p-5 md:p-6 bg-white dark:bg-muted-800 rounded-2xl border border-muted-200 dark:border-muted-700">
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="font-heading text-lg font-medium text-muted-800 dark:text-white leading-6">
-                        知识库目录
+                        {strings.bookToc}
                       </h3>
                       <span className="text-xs text-muted-400">
-                        共 {post.posts.length} 篇
+                        {strings.totalPosts(post.posts.length)}
                       </span>
                     </div>
                     <ul className="w-full space-y-2.5">
@@ -120,7 +125,7 @@ export default async function Post({ data: post, relatedPosts: posts, books }: P
                 <Prose className="font-LXGW_WenKai" content={content} />
                 {/* 移动端相关内容 */}
                 <div className="md:hidden mt-10">
-                  <RelatedContent posts={posts} />
+                  <RelatedContent posts={posts} title={strings.relatedContent} />
                 </div>
               </div>
             </div>
@@ -130,6 +135,6 @@ export default async function Post({ data: post, relatedPosts: posts, books }: P
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }
