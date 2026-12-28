@@ -21,6 +21,9 @@ import { filterEmptyLines } from "./filterEmptyLines";
 import NavList from "./NavList";
 import { Activity } from "lucide-react";
 import ActivityCard from "@/components/ActivityCard";
+import { TextTool } from "@/components/MiniTools/TextTool";
+import { CopyButton } from "@/components/MiniTools/CopyButton";
+import { HtmlTool } from "@/components/MiniTools/HtmlTool";
 
 // Helper to generate unique heading ids
 const getHeading = (Tag: keyof JSX.IntrinsicElements) => {
@@ -127,4 +130,7 @@ export const components = {
   },
   DictEntry: DictEntry,
   ActivityCard,
+  TextTool,
+  CopyButton,
+  HtmlTool,
 };
