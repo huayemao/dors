@@ -1,102 +1,84 @@
 "use client";
-import Input from "@/components/Base/Input";
-import { ChangeEventHandler, FormEventHandler } from "react";
-import { Props } from "./page";
+
+import { useState } from "react";
+import { Card } from "@astryxdesign/core/Card";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
+import { Tag as TagIcon } from "lucide-react";
+import type { Props } from "./page";
 
 export function TagForm({ id, isEditing, tags }: Props) {
-  const handleInputChange: ChangeEventHandler<HTMLInputElement> = (event) => {
-    if (tags.map((e) => e.name).includes(event.target.value)) {
-      event.target.setCustomValidity("该标签已存在！");
-    } else {
-      event.target.setCustomValidity("");
-    }
-  };
-
-  const handleSubmit: FormEventHandler<HTMLFormElement> = (event) => {
-    const nameInput: HTMLInputElement = (
-      event.target as HTMLFormElement
-    ).querySelector("#name") as HTMLInputElement;
-    if (tags.map((e) => e.name).includes(nameInput.value)) {
-      nameInput.setCustomValidity("该标签已存在！");
-    } else {
-      nameInput.setCustomValidity("");
-    }
-
-    const form = event.target as HTMLFormElement;
-    form.reportValidity();
-    if (!form.checkValidity()) {
-      event.preventDefault();
-    }
-  };
+  const initialName = tags.find((t) => t.id === id)?.name || "";
+  const [name, setName] = useState(isEditing ? initialName : "");
+  const trimmed = name.trim();
+  const isUnchanged = isEditing && trimmed === initialName.trim();
+  const isDuplicate =
+    trimmed.length > 0 &&
+    tags.some((t) => t.name === trimmed && (!isEditing || t.id !== id));
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      action={"/api/createTag"}
-      method="POST"
-      className="w-96 rounded  bg-white p-8 mx-auto space-y-4"
-      key={id}
-    >
-      <input
-        name="id"
-        id="id"
-        readOnly
-        hidden
-        disabled={!isEditing}
-        defaultValue={id}
-      />
-      <div className="flex items-center gap-4 ">
-        <div className="bg-primary-500/20 text-primary-500 flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-sans text-2xl">
-          <TagIcon />
-        </div>
-        <div className="block text-xl font-semibold text-gray-700">
-          <h3 className="leading-5 font-heading font-medium text-lg">
-            {isEditing ? "编辑" : "新建"}标签
-          </h3>
-          <p className="text-sm font-normal leading-5 text-muted-400">
-            创建新的标签
-          </p>
-        </div>
-      </div>
-      <Input
-        label="名称"
-        id="name"
-        required
-        defaultValue={tags.find((t) => t.id == id)?.name || ""}
-        onChange={handleInputChange}
-      />
-      <div className="w-full text-right">
-        {" "}
-        <button
-          type="submit"
-          className="nui-button nui-button-medium nui-button-curved nui-button-solid nui-button-primary !h-12 w-32"
-        >
-          确定
-        </button>
-      </div>
-    </form>
-  );
-}
-function TagIcon() {
-  return (
-    <svg
-      data-v-26e5b7b0=""
-      xmlns="http://www.w3.org/2000/svg"
-      xmlnsXlink="http://www.w3.org/1999/xlink"
-      aria-hidden="true"
-      role="img"
-      className="icon h-5 w-5"
-      width="1em"
-      height="1em"
-      viewBox="0 0 256 256"
-    >
-      <g fill="currentColor">
-        <path
-          d="M216 48v40H40V48a8 8 0 0 1 8-8h160a8 8 0 0 1 8 8Z"
-          opacity=".2"
-        ></path>
-        <path d="M208 32h-24v-8a8 8 0 0 0-16 0v8H88v-8a8 8 0 0 0-16 0v8H48a16 16 0 0 0-16 16v160a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16V48a16 16 0 0 0-16-16ZM72 48v8a8 8 0 0 0 16 0v-8h80v8a8 8 0 0 0 16 0v-8h24v32H48V48Zm136 160H48V96h160v112Z"></path>
-      </g>
-    </svg>
+    <Card padding={6}>
+      <form
+        action="/api/createTag"
+        method="POST"
+        onSubmit={(event) => {
+          if (!trimmed || isDuplicate || isUnchanged) {
+            event.preventDefault();
+          }
+        }}
+      >
+        {isEditing && <input type="hidden" name="id" value={id} />}
+        <VStack gap={4}>
+          <HStack gap={3} vAlign="center">
+            <Icon icon={TagIcon} size="md" color="accent" />
+            <VStack gap={0.5} hAlign="start">
+              <Heading level={3}>{isEditing ? "编辑标签" : "新建标签"}</Heading>
+              <Text type="supporting" color="secondary">
+                {isEditing
+                  ? `正在修改标签 #${id}（${initialName}）`
+                  : "为数字花园添加新的内容标签"}
+              </Text>
+            </VStack>
+          </HStack>
+
+          <TextInput
+            label="标签名称"
+            htmlName="name"
+            isRequired
+            placeholder="例如：生产力、阅读、前端..."
+            width="100%"
+            value={name}
+            onChange={setName}
+            status={
+              isDuplicate
+                ? { type: "error", message: "该标签名称已存在" }
+                : undefined
+            }
+            statusVariant="detached"
+          />
+
+          <HStack justify="end" gap={2}>
+            {isEditing && (
+              <Button
+                label="取消编辑"
+                variant="secondary"
+                href="/admin/tags"
+              />
+            )}
+            <Button
+              type="submit"
+              label={isEditing ? "保存修改" : "创建标签"}
+              variant="primary"
+              isDisabled={!trimmed || isDuplicate || isUnchanged}
+            />
+          </HStack>
+        </VStack>
+      </form>
+    </Card>
   );
 }

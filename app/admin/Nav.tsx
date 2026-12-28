@@ -1,127 +1,144 @@
 "use client";
-import { AdminMenu } from "@/components/Menu";
-import Logo from "@/components/Nav/Logo";
-import { cn } from "@/lib/utils";
-import { BaseThemeToggle } from "@glint-ui/react";
-import { Dialog, DialogBackdrop, DialogPanel } from "@headlessui/react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useState } from "react";
-import { useMediaQuery } from "@uidotdev/usehooks";
 
-export const Nav = ({ children }) => {
-  const [collapse, setCollapse] = useState(true);
-  const isDeskTop = useMediaQuery("only screen and (min-width : 960px)");
+import { useEffect, useState } from "react";
+import { useSelectedLayoutSegments } from "next/navigation";
+import { AppShell } from "@astryxdesign/core/AppShell";
+import {
+  SideNav,
+  SideNavHeading,
+  SideNavSection,
+  SideNavItem,
+} from "@astryxdesign/core/SideNav";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon } from "@astryxdesign/core/Icon";
+import { HStack } from "@astryxdesign/core/HStack";
+import { useColorMode } from "@glint-ui/react";
+import {
+  FileText,
+  Folder,
+  FolderOpen,
+  LayoutDashboard,
+  Moon,
+  PanelBottom,
+  Plus,
+  Settings,
+  Sun,
+  Tags,
+  Wrench,
+  ExternalLink,
+} from "lucide-react";
+import { DorsBrandMark } from "@/components/Nav/Logo";
 
-  const Content = (
-    <>
-      <button
-        type="button"
-        onClick={() => setCollapse((v) => !v)}
-        className="flex size-10 items-center justify-center md:hidden self-start"
-      >
-        <div className="relative size-5 scale-90">
-          <span
-            className={cn(
-              "bg-primary-500 dark:bg-muted-100 absolute block h-0.5 w-full transition-all duration-300  max-w-[75%]  top-0.5",
-              { "-rotate-45 rtl:rotate-45 top-1": !collapse }
-            )}
-          ></span>
-          <span
-            className={cn(
-              "bg-primary-500 dark:bg-muted-100 absolute top-1/2 block h-0.5 w-full max-w-[50%] transition-all duration-300 ",
-              { " opacity-0 translate-x-4 rtl:-translate-x-4": !collapse }
-            )}
-          ></span>
-          <span
-            className={cn(
-              "bg-primary-500 dark:bg-muted-100 absolute block h-0.5 w-full transition-all duration-300  max-w-[75%]  bottom-0",
-              { "bottom-1 rotate-45 rtl:-rotate-45": !collapse }
-            )}
-          ></span>
-        </div>
-      </button>
-      <div className="px-4 lg:py-6 w-36">
-        <Logo></Logo>
-      </div>
-      <AdminMenu />
-    </>
-  );
+const CONTENT_NAV_ITEMS = [
+  { label: "概览", href: "/admin", segment: "", icon: LayoutDashboard },
+  { label: "文章管理", href: "/admin/posts", segment: "posts", icon: FileText },
+  { label: "小工具管理", href: "/admin/tools", segment: "tools", icon: Wrench },
+  { label: "分类管理", href: "/admin/categories", segment: "categories", icon: FolderOpen },
+  { label: "标签管理", href: "/admin/tags", segment: "tags", icon: Tags },
+  { label: "文件管理", href: "/admin/files", segment: "files", icon: Folder },
+] as const;
+
+const SYSTEM_NAV_ITEMS = [
+  { label: "页脚设置", href: "/admin/footer", segment: "footer", icon: PanelBottom },
+  { label: "站点设置", href: "/admin/settings", segment: "settings", icon: Settings },
+] as const;
+
+export const AdminMenu = () => {
+  const segs = useSelectedLayoutSegments() || [];
+  const activeSegment = segs[0] || "";
 
   return (
-    <div>
-      <AnimatePresence>
-        {!isDeskTop && !collapse && (
-          <Dialog
-            open={!collapse}
-            onClose={() => setCollapse(true)}
-            className="fixed inset-0 z-[30]"
-          >
-            <DialogBackdrop
-              as={motion.div}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-muted-800/70 dark:bg-muted-900/80"
-            >
-              <DialogPanel
-                as={motion.div}
-                initial={{ x: "-100%" }}
-                animate={{ x: 0 }}
-                exit={{ x: "-100%" }}
-                transition
-                className={cn(
-                  "dark:bg-muted-800 border-muted-200 dark:border-muted-700 fixed start-0 top-0 z-[30] flex h-full flex-col items-center border-r bg-white w-[240px] lg:translate-x-0"
-                )}
-              >
-                {Content}
-              </DialogPanel>
-            </DialogBackdrop>
-          </Dialog>
-        )}
-        {isDeskTop && (
-          <div className="dark:bg-muted-800 border-muted-200 dark:border-muted-700 fixed start-0 top-0 z-[30] flex h-full flex-col items-center border-r bg-white  w-[240px]">
-            {Content}
-          </div>
-        )}
-      </AnimatePresence>
-      <div className="bg-muted-100 dark:bg-muted-900 relative min-h-screen w-full px-4 transition-all duration-300 xl:px-10 lg:max-w-[calc(100%_-_240px)] lg:ms-[240px]">
-        <div className="relative mb-5 flex h-16 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setCollapse((v) => !v)}
-            className="flex size-10 items-center justify-center md:hidden"
-          >
-            <div className="relative size-5 scale-90">
-              <span
-                className={cn(
-                  "bg-primary-500 dark:bg-muted-100 absolute block h-0.5 w-full transition-all duration-300  max-w-[75%]  top-0.5",
-                  { "-rotate-45 rtl:rotate-45 top-1": !collapse }
-                )}
-              ></span>
-              <span
-                className={cn(
-                  "bg-primary-500 dark:bg-muted-100 absolute top-1/2 block h-0.5 w-full max-w-[50%] transition-all duration-300 ",
-                  { " opacity-0 translate-x-4 rtl:-translate-x-4": !collapse }
-                )}
-              ></span>
-              <span
-                className={cn(
-                  "bg-primary-500 dark:bg-muted-100 absolute block h-0.5 w-full transition-all duration-300  max-w-[75%]  bottom-0",
-                  { "bottom-1 rotate-45 rtl:-rotate-45": !collapse }
-                )}
-              ></span>
-            </div>
-          </button>
-          <h1 className="nui-heading nui-heading-2xl nui-weight-light nui-lead-normal text-muted-800 hidden md:block dark:text-white">
-            {/* Apex Charts */}
-          </h1>
-          <div className="ms-auto"></div>
-          <div className="group inline-flex items-center justify-center text-right">
-            <BaseThemeToggle></BaseThemeToggle>
-          </div>
-        </div>
-        {children}
-      </div>
-    </div>
+    <>
+      <SideNavSection title="内容管理">
+        {CONTENT_NAV_ITEMS.map((item) => (
+          <SideNavItem
+            key={item.href}
+            label={item.label}
+            href={item.href}
+            icon={<Icon icon={item.icon} size="sm" />}
+            isSelected={activeSegment === item.segment}
+          />
+        ))}
+      </SideNavSection>
+
+      <SideNavSection title="站点配置">
+        {SYSTEM_NAV_ITEMS.map((item) => (
+          <SideNavItem
+            key={item.href}
+            label={item.label}
+            href={item.href}
+            icon={<Icon icon={item.icon} size="sm" />}
+            isSelected={activeSegment === item.segment}
+          />
+        ))}
+      </SideNavSection>
+    </>
+  );
+};
+
+export const Nav = ({ children }: { children: React.ReactNode }) => {
+  const [mounted, setMounted] = useState(false);
+  const { colorMode, toggle } = useColorMode();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isDark = mounted && String(colorMode?.value) === "dark";
+  const themeLabel = isDark ? "切换到浅色模式" : "切换到深色模式";
+
+  return (
+    <AppShell
+      height="fill"
+      variant="elevated"
+      contentPadding={6}
+      sideNav={
+        <SideNav
+          aria-label="后台导航"
+          collapsible={{ buttonLabel: "折叠侧边栏" }}
+          header={
+            <SideNavHeading
+              icon={<DorsBrandMark size={24} />}
+              heading="Dors 管理后台"
+              subheading="花野猫的数字花园"
+              headingHref="/admin"
+            />
+          }
+          topContent={
+            <Button
+              label="创建文章"
+              variant="primary"
+              width="100%"
+              href="/admin/posts/create"
+              icon={<Icon icon={Plus} size="sm" />}
+            />
+          }
+          footerIcons={
+            <HStack gap={1} vAlign="center" justify="between" width="100%">
+              <Button
+                label="返回前台"
+                variant="ghost"
+                size="sm"
+                href="/"
+                icon={<Icon icon={ExternalLink} size="sm" />}
+              />
+              <IconButton
+                label={themeLabel}
+                tooltip={themeLabel}
+                variant="ghost"
+                size="sm"
+                icon={<Icon icon={isDark ? Sun : Moon} />}
+                onClick={() => toggle()}
+              />
+            </HStack>
+          }
+        >
+          <AdminMenu />
+        </SideNav>
+      }
+    >
+      {children}
+    </AppShell>
   );
 };

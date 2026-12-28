@@ -1,5 +1,9 @@
 "use client";
 import { useContext, useEffect } from "react";
+import { VStack } from "@astryxdesign/core/VStack";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Card } from "@astryxdesign/core/Card";
 import { CategoriesContext } from "@/contexts/categories";
 import { ClientOnly } from "@/components/ClientOnly";
 import { CategoryForm } from "./CategoryForm";
@@ -58,20 +62,28 @@ function Content() {
   }, [dispatch, cats]);
 
   return (
-    <main className="p-6">
-      <EntityRouteSimple
-        key="categories"
-        renderEntityModalTitle={renderEntityModalTitle}
-        renderEntity={renderEntity}
-        state={state}
-        dispatch={dispatch}
-        layout="table"
-        getList={getList}
-        basename={basename}
-        createForm={CategoryForm}
-        updateForm={CategoryForm}
-      ></EntityRouteSimple>
-    </main>
+    <VStack gap={5} width="100%" maxWidth={1200}>
+      <VStack gap={1} hAlign="start">
+        <Heading level={1}>分类管理</Heading>
+        <Text type="supporting" color="secondary">
+          管理博客与知识库分类的名称、图标、排序与描述
+        </Text>
+      </VStack>
+      <Card padding={4}>
+        <EntityRouteSimple
+          key="categories"
+          renderEntityModalTitle={renderEntityModalTitle}
+          renderEntity={renderEntity}
+          state={state}
+          dispatch={dispatch}
+          layout="table"
+          getList={getList}
+          basename={basename}
+          createForm={CategoryForm}
+          updateForm={CategoryForm}
+        ></EntityRouteSimple>
+      </Card>
+    </VStack>
   );
 }
 
