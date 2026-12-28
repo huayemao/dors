@@ -1,11 +1,12 @@
+import NextLink from "next/link";
 import { Section } from "@astryxdesign/core/Section";
 import { Center } from "@astryxdesign/core/Center";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Grid } from "@astryxdesign/core/Grid";
+import { Carousel } from "@astryxdesign/core/Carousel";
 import { Card } from "@astryxdesign/core/Card";
 import { AspectRatio } from "@astryxdesign/core/AspectRatio";
-import { Overlay } from "@astryxdesign/core/Overlay";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Link } from "@astryxdesign/core/Link";
@@ -23,7 +24,10 @@ import { getAllCategories } from "@/lib/server/categories";
 import { getDateString } from "@/lib/utils";
 import { CoverImage } from "@/components/CoverImage";
 import ActivityCard from "@/components/ActivityCard";
+import { GuideButton } from "@/app/(home)/PopoverButton";
 import {
+  CategoryShowcaseCard,
+  GardenFeedCategory,
   GardenFeedPost,
   HomeGardenFeed,
 } from "@/app/(home)/HomeGardenFeed";
@@ -35,6 +39,10 @@ export const revalidate = 1200;
 function stripPlainExcerpt(raw?: string | null): string {
   if (!raw) return "";
   return raw
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/!\[.*?\]\(.*?\)/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/<[^>]+>/g, " ")
     .replace(/[#>*`~\[\]]/g, "")
     .replace(/\s+/g, " ")
     .trim();
@@ -60,7 +68,7 @@ export default async function Home({
   void searchParams;
 
   const [rawPosts, categories, activityCards, books] = await Promise.all([
-    getPosts({ perPage: 16, protected: false, type: "normal" }),
+    getPosts({ perPage: 20, protected: false, type: "normal" }),
     getAllCategories(),
     getActivityCards(),
     getPosts({ type: "book", perPage: 6 }),
@@ -68,9 +76,30 @@ export default async function Home({
 
   const posts = await getProcessedPosts(rawPosts, { imageSize: "large" });
   const visibleCategories = categories.filter((cat) => !cat.hidden);
-  const totalPublishedCount = visibleCategories.reduce(
-    (sum, cat) => sum + (cat.postCount || 0),
-    0
+
+  // Build fallback cover map from the latest post in each category
+  const latestCoverByCategory = new Map<number, any>();
+  for (const post of posts as any[]) {
+    const catId = post.posts_category_links?.[0]?.categories?.id;
+    if (catId && !latestCoverByCategory.has(catId)) {
+      const cover = post.cover_image || post.url;
+      if (cover) {
+        latestCoverByCategory.set(catId, cover);
+      }
+    }
+  }
+
+  const normalizedCategories: GardenFeedCategory[] = visibleCategories.map(
+    (cat) => ({
+      id: cat.id,
+      name: cat.name || "未分类",
+      description: cat.meta?.description || "",
+      coverSrc:
+        cat.meta?.coverImage ||
+        latestCoverByCategory.get(cat.id) ||
+        `/img/covers/cover-${(Math.abs(cat.id) % 6) + 1}.svg`,
+      postCount: cat.postCount || 0,
+    })
   );
 
   const normalizedPosts: GardenFeedPost[] = posts.map((post: any) => {
@@ -84,7 +113,7 @@ export default async function Home({
     return {
       id: post.id,
       title: post.title || "未命名文章",
-      excerpt: stripPlainExcerpt(post.excerpt),
+      excerpt: stripPlainExcerpt(post.excerpt) || stripPlainExcerpt(post.content),
       coverSrc: post.cover_image || post.url,
       blurDataURL: post.blurDataURL,
       dateLabel: formatDateLabel(post),
@@ -94,54 +123,117 @@ export default async function Home({
     };
   });
 
-  const heroPosts = normalizedPosts.slice(0, 3);
-  const streamPosts =
-    normalizedPosts.length > 3 ? normalizedPosts.slice(3) : normalizedPosts;
-
   return (
     <VStack gap={0}>
-      {/* Mosaic 1 & 2: Opening 4x3 Interlocking Collage + Staggered的花坛 Bento Stream (Light & Airy) */}
-      <Section variant="transparent" paddingBlock={6} paddingInline={6}>
+      {/* Band 1: Clean Centered Editorial Hero + 4-Column Category Showcase Cards */}
+      <Section
+        variant="transparent"
+        dividers={["bottom"]}
+        paddingBlock={10}
+        paddingInline={6}
+      >
         <Center axis="horizontal">
-          <VStack width="100%" maxWidth={1160}>
+          <VStack width="100%" maxWidth={1280} gap={10}>
+            {/* Clean Centered Hero */}
+            <Center axis="horizontal">
+              <VStack gap={4} hAlign="center" maxWidth={640}>
+                <Heading
+                  level={1}
+                  type="display-3"
+                  justify="center"
+                  textWrap="balance"
+                >
+                  {SITE_META.name}
+                </Heading>
+                <Text
+                  type="large"
+                  color="secondary"
+                  justify="center"
+                  textWrap="pretty"
+                  as="p"
+                >
+                  {SITE_META.description}，{SITE_META.introduction}。
+                </Text>
+                <HStack gap={3} wrap="wrap" justify="center" vAlign="center">
+                  <GuideButton />
+                  <Button
+                    label="关于花园"
+                    variant="secondary"
+                    size="md"
+                    href="/posts/127"
+                  />
+                </HStack>
+              </VStack>
+            </Center>
+
+            {/* 4-Column Library-style Category Cards (zero overlays, crisp image + copy) */}
+            {normalizedCategories.length > 0 && (
+              <VStack gap={4} width="100%">
+                <HStack justify="between" vAlign="center" wrap="wrap" gap={3}>
+                  <Heading level={2}>探索分类</Heading>
+                  <Button
+                    label="全部文章"
+                    variant="ghost"
+                    size="sm"
+                    href="/posts"
+                    endContent={<Icon icon="chevronRight" size="xsm" />}
+                  />
+                </HStack>
+
+                <Carousel
+                  gap={4}
+                  hasButtons
+                  hasEdgeFade
+                  hasSnap
+                  label="探索分类"
+                >
+                  {normalizedCategories.map((category) => (
+                    <CategoryShowcaseCard
+                      key={category.id}
+                      category={category}
+                    />
+                  ))}
+                </Carousel>
+              </VStack>
+            )}
+          </VStack>
+        </Center>
+      </Section>
+
+      {/* Band 2: 最近更新 - 4-Column Library Article Grid + Category Filter */}
+      <Section
+        variant="transparent"
+        dividers={["bottom"]}
+        paddingBlock={10}
+        paddingInline={6}
+      >
+        <Center axis="horizontal">
+          <VStack width="100%" maxWidth={1280}>
             <HomeGardenFeed
-              stats={{
-                siteName: SITE_META.name,
-                siteDescription: SITE_META.description,
-                siteIntro: SITE_META.introduction,
-                totalPosts: totalPublishedCount,
-                totalCategories: visibleCategories.length,
-                totalBooks: books.length,
-              }}
-              heroPosts={heroPosts}
-              streamPosts={streamPosts}
-              categories={visibleCategories.map((c) => ({
-                id: c.id,
-                name: c.name || "未分类",
-                postCount: c.postCount || 0,
-              }))}
+              posts={normalizedPosts}
+              categories={normalizedCategories}
             />
           </VStack>
         </Center>
       </Section>
 
-      {/* Mosaic 3: 常青圃 - Compact Tool & Project Widget Tiles */}
+      {/* Band 3: 常青圃 - Clean 3-Column Project Cards */}
       {activityCards.length > 0 && (
         <Section
-          variant="transparent"
-          dividers={["top"]}
-          paddingBlock={6}
+          variant="muted"
+          dividers={["bottom"]}
+          paddingBlock={10}
           paddingInline={6}
         >
           <Center axis="horizontal">
-            <VStack width="100%" maxWidth={1160} gap={4}>
+            <VStack width="100%" maxWidth={1280} gap={5}>
               <HStack justify="between" vAlign="center" wrap="wrap" gap={3}>
-                <HStack gap={3} vAlign="center" wrap="wrap">
-                  <Heading level={3}>常青圃</Heading>
+                <VStack gap={0.5} hAlign="start">
+                  <Heading level={2}>常青圃</Heading>
                   <Text type="supporting" color="secondary">
                     持续打磨的实用小工具与长期作品
                   </Text>
-                </HStack>
+                </VStack>
                 <Button
                   label="工作台"
                   variant="ghost"
@@ -157,7 +249,7 @@ export default async function Home({
                   max: Math.min(Math.max(activityCards.length, 2), 3),
                   repeat: "fill",
                 }}
-                gap={3}
+                gap={4}
                 align="stretch"
               >
                 {activityCards.map((card) => (
@@ -176,22 +268,17 @@ export default async function Home({
         </Section>
       )}
 
-      {/* Mosaic 4: 知识库 - Clean Unobstructed Book Binder Tiles (Zero Cover Overlay) */}
-      <Section
-        variant="transparent"
-        dividers={["top"]}
-        paddingBlock={6}
-        paddingInline={6}
-      >
+      {/* Band 4: 知识库 - Clean 3-Column Book Cards (No image overlay) */}
+      <Section variant="transparent" paddingBlock={10} paddingInline={6}>
         <Center axis="horizontal">
-          <VStack width="100%" maxWidth={1160} gap={4}>
+          <VStack width="100%" maxWidth={1280} gap={5}>
             <HStack justify="between" vAlign="center" wrap="wrap" gap={3}>
-              <HStack gap={3} vAlign="center" wrap="wrap">
-                <Heading level={3}>知识库</Heading>
+              <VStack gap={0.5} hAlign="start">
+                <Heading level={2}>知识库</Heading>
                 <Text type="supporting" color="secondary">
                   按主题装订成册的系统化笔记与读书脉络
                 </Text>
-              </HStack>
+              </VStack>
 
               <Button
                 label="全部书册"
@@ -205,7 +292,7 @@ export default async function Home({
             {books.length > 0 ? (
               <Grid
                 columns={{ minWidth: 300, max: 3, repeat: "fill" }}
-                gap={3}
+                gap={4}
                 align="stretch"
               >
                 {books.slice(0, 6).map((book: any) => {
@@ -219,50 +306,52 @@ export default async function Home({
                   ).filter(Boolean);
 
                   return (
-                    <Card key={book.id} padding={0}>
+                    <Card
+                      key={book.id}
+                      padding={0}
+                      className="group overflow-hidden transition-shadow duration-200 hover:shadow-md"
+                    >
                       <VStack gap={0} height="100%" justify="between">
                         <VStack gap={0} width="100%">
-                          {/* Full-width 16:9 Book Cover with Refined Frosted Title Plate */}
-                          <Overlay
-                            scrim={false}
-                            position="bottom"
-                            align="end"
-                            content={
-                              <VStack padding={2} width="100%">
-                                <Card
-                                  padding={3}
-                                  elevation="low"
-                                  className="bg-[color-mix(in_srgb,var(--color-background-card)_88%,transparent)] backdrop-blur-md"
-                                >
-                                  <VStack gap={0.5} hAlign="start">
-                                    <Link
-                                      href={`/posts/${book.id}`}
-                                      color="primary"
-                                    >
-                                      <Heading level={4} maxLines={1}>
-                                        {book.title || "未命名知识库"}
-                                      </Heading>
-                                    </Link>
-                                    <Text type="supporting" color="secondary">
-                                      {chapters.length > 0
-                                        ? `共 ${chapters.length} 篇章节`
-                                        : "专题手册"}
-                                    </Text>
-                                  </VStack>
-                                </Card>
-                              </VStack>
-                            }
+                          <NextLink
+                            href={`/posts/${book.id}`}
+                            className="block no-underline"
                           >
-                            <AspectRatio ratio={16 / 9} fit="cover">
-                              <CoverImage
-                                src={book.cover_image}
-                                fallbackSrc={`/img/covers/cover-${(Math.abs(book.id) % 6) + 1}.svg`}
-                                alt={book.title || "知识库封面"}
-                                width={560}
-                                height={315}
-                              />
-                            </AspectRatio>
-                          </Overlay>
+                            <VStack gap={0}>
+                              <AspectRatio ratio={16 / 9} fit="cover">
+                                <CoverImage
+                                  src={book.cover_image}
+                                  fallbackSrc={`/img/covers/cover-${(Math.abs(book.id) % 6) + 1}.svg`}
+                                  alt={book.title || "知识库封面"}
+                                  width={480}
+                                  height={270}
+                                  className="transition-transform duration-300 group-hover:scale-[1.03]"
+                                />
+                              </AspectRatio>
+
+                              <VStack gap={1} paddingInline={4} paddingBlockStart={4} hAlign="start">
+                                <HStack
+                                  justify="between"
+                                  vAlign="center"
+                                  width="100%"
+                                  gap={2}
+                                >
+                                  <Heading level={4} maxLines={1}>
+                                    {book.title || "未命名知识库"}
+                                  </Heading>
+                                  <Text
+                                    type="supporting"
+                                    color="secondary"
+                                    hasTabularNumbers
+                                  >
+                                    {chapters.length > 0
+                                      ? `${chapters.length} 篇`
+                                      : "手册"}
+                                  </Text>
+                                </HStack>
+                              </VStack>
+                            </VStack>
+                          </NextLink>
 
                           <VStack gap={2} padding={4} width="100%">
                             {chapters.length > 0 ? (
@@ -318,10 +407,7 @@ export default async function Home({
                               />
                             ))}
                           </HStack>
-                          <Link
-                            href={`/posts/${book.id}`}
-                            type="supporting"
-                          >
+                          <Link href={`/posts/${book.id}`} type="supporting">
                             阅读全册
                           </Link>
                         </HStack>

@@ -20,7 +20,6 @@ import { ClientOnly } from "@/components/ClientOnly";
 import { Application } from "@/components/Application";
 import EntityRouteSimple from "@/lib/client/createEntity/EntityRouteSimple";
 import { basename } from "path";
-import { CategoryForm } from "../categories/CategoryForm";
 
 function simpleHash(str) {
   let hash = 0;

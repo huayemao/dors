@@ -9,6 +9,12 @@
   }
 }
 
+@layer astryx-theme {
+  .astryx-overlay-scrim {
+    --color-overlay: light-dark(rgb(0 0 0 / 0.56), rgb(0 0 0 / 0.72));
+  }
+}
+
 @layer tw-preflight {
   @tailwind base;
 

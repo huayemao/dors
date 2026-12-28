@@ -30,8 +30,8 @@ export const metadata: Metadata = {
   abstract: SITE_META.description + SITE_META.introduction,
   authors: SITE_META.author,
   icons: {
-    icon: [{ sizes: "any", url: "/img/profile.svg", type: "image/svg+xml" }],
-    apple: "/img/profile.svg",
+    icon: [{ sizes: "any", url: "/img/favicon.svg", type: "image/svg+xml" }],
+    apple: "/img/favicon.svg",
   },
   openGraph: {
     description: SITE_META.description + SITE_META.introduction,

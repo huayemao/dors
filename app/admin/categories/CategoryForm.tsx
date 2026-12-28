@@ -1,175 +1,258 @@
 "use client";
-import { readFromClipboard } from "@/lib/utils";
-import { BaseButton, BaseInput, BaseSelect } from "@glint-ui/react";
-import { DOMAttributes, FC, PropsWithChildren, useMemo, useState } from "react";
-import TextareaAutosize from "react-textarea-autosize";
-import { useCloseModal } from "@/lib/client/hooks/useCloseModal";
-import { BaseAutocomplete } from "@/components/Base/Autocomplete";
-import { useNavigate } from "react-router-dom";
-import { EntityContextProvider, useEntity, useEntityDispatch } from "./context";
-import { pick } from "lodash";
+
+import { useState, FormEvent, useRef } from "react";
 import toast from "react-hot-toast";
-import { ClientOnly } from "@/components/ClientOnly";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Card } from "@astryxdesign/core/Card";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { Text } from "@astryxdesign/core/Text";
+import { Button } from "@astryxdesign/core/Button";
+import { AspectRatio } from "@astryxdesign/core/AspectRatio";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Icon } from "@astryxdesign/core/Icon";
+import { Upload } from "lucide-react";
+import { CoverImage } from "@/components/CoverImage";
+import type { Cat } from "@/lib/types/Category";
 
-export const CategoryForm: FC<PropsWithChildren> = ({ children }) => {
-  const close = useCloseModal();
-  const { currentEntity, entityList } = useEntity();
-  const dispatch = useEntityDispatch();
-  const navigate = useNavigate();
+export interface CategoryEditorFormProps {
+  initial?: Cat | null;
+  onSuccess: (saved: Cat, isEdit: boolean) => void;
+  onCancel: () => void;
+}
 
-  const targetItemIndex = entityList?.findIndex(
-    (e) => e.id === currentEntity.id
+export function CategoryEditorForm({
+  initial,
+  onSuccess,
+  onCancel,
+}: CategoryEditorFormProps) {
+  const isEditing = Boolean(initial && initial.id > 0);
+  const initialMeta = initial?.meta || {
+    icon: "",
+    description: "",
+    sortIndex: 0,
+    coverImage: "",
+  };
+
+  const [name, setName] = useState(initial?.name || "");
+  const [icon, setIcon] = useState(initialMeta.icon || "");
+  const [sortIndex, setSortIndex] = useState(
+    initialMeta.sortIndex !== undefined && initialMeta.sortIndex !== null
+      ? String(initialMeta.sortIndex)
+      : "0"
   );
-  const isEditing = targetItemIndex != undefined && targetItemIndex != -1;
+  const [coverImage, setCoverImage] = useState(initialMeta.coverImage || "");
+  const [description, setDescription] = useState(initialMeta.description || "");
+  const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleSubmit: DOMAttributes<HTMLFormElement>["onSubmit"] = (e) => {
-    e.preventDefault();
-    const formEl = e.target as HTMLFormElement;
-    const formData = new FormData(formEl);
-    const obj = Object.fromEntries(formData.entries());
-
-    const meta =
-      obj.description || obj.icon || obj.sortIndex
-        ? {
-            description: obj.description,
-            icon: obj.icon,
-            sortIndex: obj.sortIndex,
-          }
-        : undefined;
-
-    console.log(obj, isEditing, currentEntity);
-    const item = {
-      ...currentEntity,
-      id: isEditing ? currentEntity.id : Date.now(),
-      // @ts-ignore
-      ...(obj as Omit<Note, "id", "description", "icon", "sortIndex">),
-      meta,
-    };
-
-    if (isEditing) {
-      if (!entityList) {
-        throw new Error("错误");
-      }
-      fetch(`/api/categories/${currentEntity.id}`, {
-        method: "PUT",
-        body: JSON.stringify(pick(item, ["name", "meta"])),
-        headers: {
-          "Content-Type": "application/json",
-        },
-      })
-        .then((res) => {
-          return res.json();
-        })
-        .then((obj) => {
-          dispatch({
-            type: "CREATE_OR_UPDATE_ENTITY",
-            payload: obj.data,
-          });
-          toast("更新成功");
-          close();
-        });
-    } else {
-      fetch("/api/categories", {
+  const handleUploadCover = async (file: File | null) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("files", file);
+      const res = await fetch("/api/files/upload", {
         method: "POST",
-        body: JSON.stringify(pick(item, ["name", "meta"])),
-        headers: {
-          "Content-Type": "application/json",
-        },
-      })
-        .then((res) => {
-          return res.json();
-        })
-        .then((obj) => {
-          dispatch({
-            type: "CREATE_OR_UPDATE_ENTITY",
-            payload: obj.data,
-          });
-          toast("创建成功");
-          close();
-        });
+        body: formData,
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const firstUrl =
+        data?.url ||
+        data?.files?.[0]?.url ||
+        data?.data?.[0]?.url ||
+        (data?.data?.[0]?.name ? `/api/files/${data.data[0].id}` : "") ||
+        (data?.[0]?.url ?? "");
+      if (firstUrl) {
+        setCoverImage(firstUrl);
+        toast.success("封面图已上传");
+      } else {
+        toast.error("上传成功但未返回地址，请手动填入 URL");
+      }
+    } catch {
+      toast.error("上传失败，请重试或直接填入图片链接");
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
     }
   };
 
-  const { description, icon, sortIndex } = currentEntity?.meta || {};
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      toast.error("请输入分类名称");
+      return;
+    }
+
+    const parsedSort = sortIndex.trim() ? Number(sortIndex.trim()) : 0;
+    const meta = {
+      description: description.trim(),
+      icon: icon.trim(),
+      sortIndex: Number.isFinite(parsedSort) ? parsedSort : 0,
+      coverImage: coverImage.trim(),
+    };
+
+    setSubmitting(true);
+    try {
+      const url = isEditing
+        ? `/api/categories/${initial!.id}`
+        : "/api/categories";
+      const method = isEditing ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmedName, meta }),
+      });
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      const json = await res.json();
+      const saved: Cat = {
+        ...(initial || {
+          hidden: false,
+          created_at: null,
+          updated_at: null,
+          published_at: null,
+          created_by_id: null,
+          updated_by_id: null,
+          postCount: 0,
+        }),
+        ...json.data,
+        postCount: initial?.postCount ?? 0,
+        hidden: initial?.hidden ?? false,
+      };
+      toast.success(isEditing ? "分类已更新" : "分类已创建");
+      onSuccess(saved, isEditing);
+    } catch {
+      toast.error("保存失败，请稍后重试");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
-    <form method="POST" onSubmit={handleSubmit}>
-      <div className="ltablet:col-span-6 col-span-12 lg:col-span-7">
-        <div className="relative w-full bg-white transition-all duration-300 rounded-md">
-          <div className="lg:grid lg:grid-cols-12 p-4 md:p-8 gap-4">
-            <fieldset className="relative lg:col-span-12">
-              <div className="grid grid-cols-12 gap-4">
-                {isEditing && (
-                  <div className="col-span-12 md:col-span-6 hidden">
-                    <div className="relative">
-                      <BaseInput
-                        key={currentEntity?.id}
-                        label="id"
-                        type="number"
-                        id="id"
-                        // @ts-ignore
-                        name="id"
-                        defaultValue={currentEntity?.id}
-                      />
-                    </div>
-                  </div>
-                )}
-                <div className="col-span-12 md:col-span-6">
-                  <div className="relative">
-                    <BaseInput
-                      key={currentEntity?.name}
-                      label="名称"
-                      id="name"
-                      // @ts-ignore
-                      name="name"
-                      defaultValue={currentEntity?.name || ""}
-                    />
-                  </div>
-                </div>
-                <div className="relative col-span-12 md:col-span-6">
-                  <BaseInput
-                    key={icon}
-                    label="Icon"
-                    id="icon"
-                    name="icon"
-                    defaultValue={icon || ""}
-                  />
-                </div>
-                <div className="relative col-span-12 md:col-span-6">
-                  <BaseInput
-                    label="排序值"
-                    id="sortIndex"
-                    name="sortIndex"
-                    defaultValue={sortIndex || ""}
-                  />
-                </div>
-              </div>
-            </fieldset>
-            <div className="col-span-12">
-              <div className="relative">
-                <label
-                  htmlFor="description"
-                  className="nui-label pb-1 text-[0.825rem]"
-                >
-                  描述
-                </label>
-                <div className="group/nui-textarea relative flex flex-col">
-                  <TextareaAutosize
-                    key={currentEntity?.id}
-                    id="description"
-                    name="description"
-                    className="nui-focus border-muted-300 placeholder:text-muted-300 focus:border-muted-300 focus:shadow-muted-300/50 dark:border-muted-700 dark:bg-muted-900/75 dark:text-muted-200 dark:placeholder:text-muted-500 dark:focus:border-muted-700 dark:focus:shadow-muted-800/50 peer w-full border bg-white font-sans transition-all duration-300 focus:shadow-lg disabled:cursor-not-allowed disabled:opacity-75 min-h-[2.5rem] text-sm leading-[1.6] rounded resize-none p-2"
-                    placeholder="请输入内容"
-                    minRows={10}
-                    defaultValue={description || ""}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      {children}
+    <form onSubmit={handleSubmit}>
+      <VStack gap={4} width="100%">
+        <Grid columns={{ minWidth: 200, max: 2, repeat: "fill" }} gap={4}>
+          <TextInput
+            label="分类名称"
+            isRequired
+            placeholder="例如：技术、生产力、生活"
+            width="100%"
+            value={name}
+            onChange={setName}
+          />
+          <TextInput
+            label="排序权重"
+            inputMode="numeric"
+            description="数值越大，在首页与导航越靠前"
+            placeholder="0"
+            width="100%"
+            value={sortIndex}
+            onChange={setSortIndex}
+          />
+        </Grid>
+
+        <Grid columns={{ minWidth: 200, max: 2, repeat: "fill" }} gap={4}>
+          <TextInput
+            label="图标名称"
+            placeholder="例如：code、book、compass"
+            width="100%"
+            value={icon}
+            onChange={setIcon}
+          />
+          <VStack gap={1.5} width="100%">
+            <TextInput
+              label="封面图片 URL"
+              type="url"
+              placeholder="https://... 或 /img/..."
+              description="用于首页 4 列分类卡片展示（16:9）"
+              width="100%"
+              hasClear
+              value={coverImage}
+              onChange={setCoverImage}
+            />
+            <HStack gap={2} vAlign="center">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) =>
+                  handleUploadCover(e.target.files?.[0] || null)
+                }
+              />
+              <Button
+                label={uploading ? "上传中..." : "上传本地图片"}
+                variant="secondary"
+                size="sm"
+                isLoading={uploading}
+                icon={<Icon icon={Upload} size="xsm" />}
+                onClick={() => fileInputRef.current?.click()}
+              />
+            </HStack>
+          </VStack>
+        </Grid>
+
+        {coverImage.trim() && (
+          <Card padding={0} maxWidth={360}>
+            <VStack gap={0}>
+              <AspectRatio ratio={16 / 9} fit="cover">
+                <CoverImage
+                  src={coverImage.trim()}
+                  alt={name || "分类封面预览"}
+                  width={360}
+                  height={202}
+                />
+              </AspectRatio>
+              <HStack padding={2} justify="between" vAlign="center">
+                <Text type="supporting" color="secondary">
+                  封面实时预览（16:9）
+                </Text>
+              </HStack>
+            </VStack>
+          </Card>
+        )}
+
+        <TextArea
+          label="分类描述"
+          placeholder="一句话介绍该分类包含的内容，将显示在首页分类卡片下方"
+          rows={3}
+          width="100%"
+          value={description}
+          onChange={setDescription}
+        />
+
+        <Divider />
+
+        <HStack justify="end" gap={2} width="100%">
+          <Button
+            label="取消"
+            variant="secondary"
+            onClick={onCancel}
+            isDisabled={submitting}
+          />
+          <Button
+            type="submit"
+            label={isEditing ? "保存修改" : "创建分类"}
+            variant="primary"
+            isLoading={submitting}
+            isDisabled={!name.trim()}
+          />
+        </HStack>
+      </VStack>
     </form>
   );
-};
+}

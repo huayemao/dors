@@ -44,14 +44,16 @@ export default function ActivityCard({
       <VStack gap={0} height="100%" justify="between">
         <VStack gap={0}>
           {hasImage && (
-            <AspectRatio ratio={16 / 9} fit="cover">
-              <CoverImage
-                src={imgUrl}
-                alt={title}
-                width={560}
-                height={315}
-              />
-            </AspectRatio>
+            <Card padding={0} width="100%" variant="transparent">
+              <AspectRatio ratio={16 / 9} fit="cover">
+                <CoverImage
+                  src={imgUrl}
+                  alt={title}
+                  width={480}
+                  height={270}
+                />
+              </AspectRatio>
+            </Card>
           )}
 
           <VStack gap={1.5} padding={4} hAlign="start">

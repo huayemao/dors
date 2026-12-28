@@ -2,7 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
+import {
+  TopNav,
+  TopNavHeading,
+  TopNavItem,
+  useTopNavRenderMode,
+} from "@astryxdesign/core/TopNav";
 import { HStack } from "@astryxdesign/core/HStack";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Icon } from "@astryxdesign/core/Icon";
@@ -26,6 +31,35 @@ function isRouteActive(pathname: string | null, href: string): boolean {
   if (!pathname) return false;
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function ResponsiveNavHeading() {
+  const renderMode = useTopNavRenderMode();
+  if (renderMode === "drawer") {
+    return null;
+  }
+
+  return (
+    <TopNavHeading
+      logo={<DorsBrandMark size={28} />}
+      heading="花野猫的数字花园"
+      headingHref="/"
+      menu={
+        <List density="compact" edge="flush">
+          <ListItem
+            label="工作台"
+            description="常用在线工具与本地微应用"
+            href="/apps"
+          />
+          <ListItem
+            label="导航页"
+            description="数字花园小径与精选站点索引"
+            href="/navigation"
+          />
+        </List>
+      }
+    />
+  );
 }
 
 export const Nav = ({
@@ -72,27 +106,7 @@ export const Nav = ({
     <>
       <TopNav
         label="主导航"
-        heading={
-          <TopNavHeading
-            logo={<DorsBrandMark size={28} />}
-            heading="花野猫的数字花园"
-            headingHref="/"
-            menu={
-              <List density="compact" edge="flush">
-                <ListItem
-                  label="工作台"
-                  description="常用在线工具与本地微应用"
-                  href="/apps"
-                />
-                <ListItem
-                  label="导航页"
-                  description="数字花园小径与精选站点索引"
-                  href="/navigation"
-                />
-              </List>
-            }
-          />
-        }
+        heading={<ResponsiveNavHeading />}
         centerContent={
           <>
             {MENU_ITEMS.map((item) => (

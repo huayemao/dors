@@ -21,7 +21,7 @@ export async function Footer({
   const { brandDescription, columns } = config;
 
   return (
-    <Section variant="transparent" dividers={["top"]} paddingBlock={8} paddingInline={6}>
+    <Section variant="muted" dividers={["top"]} paddingBlock={8} paddingInline={6}>
       <Center axis="horizontal">
         <VStack as="footer" width="100%" maxWidth={1160} gap={6}>
         <Grid columns={{ minWidth: 220, max: 4, repeat: "fill" }} gap={6}>
