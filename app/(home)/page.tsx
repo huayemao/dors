@@ -1,190 +1,345 @@
-import { CategoriesSwiper } from "@/components/CategoriesSwiper";
-import { SectionContainer } from "@/components/SectionContainer";
+import { Section } from "@astryxdesign/core/Section";
+import { Center } from "@astryxdesign/core/Center";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Card } from "@astryxdesign/core/Card";
+import { AspectRatio } from "@astryxdesign/core/AspectRatio";
+import { Overlay } from "@astryxdesign/core/Overlay";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Link } from "@astryxdesign/core/Link";
+import { Button } from "@astryxdesign/core/Button";
+import { Token } from "@astryxdesign/core/Token";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Icon } from "@astryxdesign/core/Icon";
+
 import { SITE_META } from "@/constants";
 import { PaginateOptions } from "@/lib/paginator";
-import {
-  getPageCount,
-  getPosts,
-  getProcessedPosts,
-  getRecentPosts,
-} from "@/lib/server/posts";
+import { getPosts, getProcessedPosts } from "@/lib/server/posts";
 import { getActivityCards } from "@/lib/server/activityCards";
-import {
-  BaseButton,
-  BaseButtonAction,
-  BaseCard,
-  BaseHeading,
-  BaseIconBox,
-} from "@glint-ui/react";
-
-import { cache, Fragment, Suspense } from "react";
-import { GuideButton } from "@/app/(home)/PopoverButton";
-import { Posts } from "@/components/Tiles/Posts";
-import { MoveRight, MoveRightIcon } from "lucide-react";
+import { getAllCategories } from "@/lib/server/categories";
+import { getDateString } from "@/lib/utils";
+import { CoverImage } from "@/components/CoverImage";
 import ActivityCard from "@/components/ActivityCard";
-import { BookSwiper } from "../../components/BookSwiper";
-import Prose from "@/components/Base/Prose";
-import NavList from "@/lib/mdx/NavList";
-
+import {
+  GardenFeedPost,
+  HomeGardenFeed,
+} from "@/app/(home)/HomeGardenFeed";
 
 type SearchParams = Promise<PaginateOptions>;
-type Posts = Awaited<ReturnType<typeof getProcessedPosts>>;
 
 export const revalidate = 1200;
 
-//https://beta.nextjs.org/docs/data-fetching/fetching#segment-cache-configuration
+function stripPlainExcerpt(raw?: string | null): string {
+  if (!raw) return "";
+  return raw
+    .replace(/[#>*`~\[\]]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function formatDateLabel(post: {
+  created_at?: Date | null;
+  updated_at?: Date | null;
+}): string {
+  if (!post.updated_at) return "";
+  const isFirstCreated =
+    post.updated_at?.toString() === post.created_at?.toString();
+  return `${isFirstCreated ? "创建于 " : "更新于 "}${getDateString(
+    post.updated_at
+  )}`;
+}
 
 export default async function Home({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
-  const posts = await getRecentPosts();
-  const activityCards = await getActivityCards();
-  const books = await getPosts({ type: "book" });
+  void searchParams;
 
-  const key = posts.map((e) => e.id).join();
+  const [rawPosts, categories, activityCards, books] = await Promise.all([
+    getPosts({ perPage: 16, protected: false, type: "normal" }),
+    getAllCategories(),
+    getActivityCards(),
+    getPosts({ type: "book", perPage: 6 }),
+  ]);
+
+  const posts = await getProcessedPosts(rawPosts, { imageSize: "large" });
+  const visibleCategories = categories.filter((cat) => !cat.hidden);
+  const totalPublishedCount = visibleCategories.reduce(
+    (sum, cat) => sum + (cat.postCount || 0),
+    0
+  );
+
+  const normalizedPosts: GardenFeedPost[] = posts.map((post: any) => {
+    const firstCat = post.posts_category_links?.[0]?.categories || null;
+    const postTags = (post.tags || [])
+      .filter((t: any): t is { id: number; name: string } =>
+        Boolean(t && t.id && t.name)
+      )
+      .map((t: any) => ({ id: t.id, name: t.name }));
+
+    return {
+      id: post.id,
+      title: post.title || "未命名文章",
+      excerpt: stripPlainExcerpt(post.excerpt),
+      coverSrc: post.cover_image || post.url,
+      blurDataURL: post.blurDataURL,
+      dateLabel: formatDateLabel(post),
+      categoryId: firstCat?.id ?? null,
+      categoryName: firstCat?.name ?? null,
+      tags: postTags,
+    };
+  });
+
+  const heroPosts = normalizedPosts.slice(0, 3);
+  const streamPosts =
+    normalizedPosts.length > 3 ? normalizedPosts.slice(3) : normalizedPosts;
 
   return (
-    <Fragment key={key}>
-      <section className="w-full bg-muted-100 h-screen min-h-screen dark:bg-muted-900">
-        <div className="w-full max-w-7xl mx-auto">
-          <div className="w-full h-screen min-h-screen flex items-center overflow-hidden">
-            <div className="w-full h-full flex flex-col justify-between px-6">
-              {/*Hero content*/}
-              <div className="relative top-6 w-full h-full flex flex-col ltablet:flex-row lg:flex-row items-center pt-20 ltablet:pt-0 lg:pt-0 md:-m-3">
-                {/*Column*/}
-                <div className="w-full ltablet:w-1/2 lg:w-1/2 p-6">
-                  <div className="max-w-md space-y-4 text-center mx-auto ltablet:text-left lg:text-left ltablet:mx-0 lg:mx-0">
-                    <h1 className="font-heading font-bold text-5xl md:text-6xl text-muted-800 dark:text-white">
-                      {SITE_META.name}
-                    </h1>
-                    <p className="font-sans text-lg text-muted-500 dark:text-muted-400">
-                      {SITE_META.description} —— {SITE_META.introduction}
-                    </p>
+    <VStack gap={0}>
+      {/* Mosaic 1 & 2: Opening 4x3 Interlocking Collage + Staggered的花坛 Bento Stream (Light & Airy) */}
+      <Section variant="transparent" paddingBlock={6} paddingInline={6}>
+        <Center axis="horizontal">
+          <VStack width="100%" maxWidth={1160}>
+            <HomeGardenFeed
+              stats={{
+                siteName: SITE_META.name,
+                siteDescription: SITE_META.description,
+                siteIntro: SITE_META.introduction,
+                totalPosts: totalPublishedCount,
+                totalCategories: visibleCategories.length,
+                totalBooks: books.length,
+              }}
+              heroPosts={heroPosts}
+              streamPosts={streamPosts}
+              categories={visibleCategories.map((c) => ({
+                id: c.id,
+                name: c.name || "未分类",
+                postCount: c.postCount || 0,
+              }))}
+            />
+          </VStack>
+        </Center>
+      </Section>
 
-                    <div className="flex items-center justify-center ltablet:justify-start lg:justify-start gap-x-2">
-                      <GuideButton />
-                      <BaseButton
-                        shadow="hover"
-                        rounded="lg"
-                        href="/posts/127"
-                        size="lg"
-                      >
-                        阅读更多
-                      </BaseButton>
-                    </div>
-                  </div>
-                </div>
+      {/* Mosaic 3: 常青圃 - Compact Tool & Project Widget Tiles */}
+      {activityCards.length > 0 && (
+        <Section
+          variant="transparent"
+          dividers={["top"]}
+          paddingBlock={6}
+          paddingInline={6}
+        >
+          <Center axis="horizontal">
+            <VStack width="100%" maxWidth={1160} gap={4}>
+              <HStack justify="between" vAlign="center" wrap="wrap" gap={3}>
+                <HStack gap={3} vAlign="center" wrap="wrap">
+                  <Heading level={3}>常青圃</Heading>
+                  <Text type="supporting" color="secondary">
+                    持续打磨的实用小工具与长期作品
+                  </Text>
+                </HStack>
+                <Button
+                  label="工作台"
+                  variant="ghost"
+                  size="sm"
+                  href="/apps"
+                  endContent={<Icon icon="chevronRight" size="xsm" />}
+                />
+              </HStack>
 
-                {/*Column*/}
-                <div className="w-full ltablet:w-1/2 lg:w-1/2 p-6">
-                  {/*Content*/}
-                  <div className="relative w-full max-w-[500px] h-[380px] ltablet:h-80 lg:h-80 mx-auto">
-                    <BaseCard className="p-6 h-full" shadow="flat">
-                      <Prose content={`
-                    ### 常用资源
-                    <NavList>
-                          + [国内互联网平台搜索页链接清单](/posts/414 "践行互联网无头访问法")
-                          + [常用 AI Chatbot](/posts/438 "AI 聊天页面地址")
-                          </NavList>`} />
-                    </BaseCard>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      <SectionContainer
-        badge="博客"
-        title="花坛"
-        subtitle="作者以探索为锄、热爱为种，悉心打理的灵感小天地。在这里，既有技术与工具的实用锋芒，也不乏人文与生活的柔软温度。"
+              <Grid
+                columns={{
+                  minWidth: 280,
+                  max: Math.min(Math.max(activityCards.length, 2), 3),
+                  repeat: "fill",
+                }}
+                gap={3}
+                align="stretch"
+              >
+                {activityCards.map((card) => (
+                  <ActivityCard
+                    key={card.id}
+                    title={card.title}
+                    imgUrl={card.imgUrl || ""}
+                    description={card.description}
+                    href={card.href}
+                    actionName={card.actionName}
+                  />
+                ))}
+              </Grid>
+            </VStack>
+          </Center>
+        </Section>
+      )}
+
+      {/* Mosaic 4: 知识库 - Clean Unobstructed Book Binder Tiles (Zero Cover Overlay) */}
+      <Section
+        variant="transparent"
+        dividers={["top"]}
+        paddingBlock={6}
+        paddingInline={6}
       >
-        {/* 分类轮播导航 */}
-        <CategoriesSwiper />
-        <div className="w-full max-w-5xl mx-auto py-6">
-          <div className="grid ptablet:gap-8 ltablet:grid-cols-2 lg:grid-cols-2">
-            {/*Column*/}
-            <div className="w-full h-full flex flex-col gap-6 md:gap-0 justify-center">
-              <div className="space-y-4">
-                {/*Title*/}
-                <h2 className="font-heading font-bold text-4xl text-muted-800 dark:text-white">
-                  最近更新的文章
-                </h2>
-                {/*Subtitle*/}
-                <p className="font-sans text-lg text-muted-500 dark:text-muted-400">
-                  最新的文章列表，涵盖技术、生活、读书等多个领域，分享作者的见解与经验。
-                </p>
-                {/*Link*/}
-                <a
-                  href="/posts"
-                  className="group inline-flex items-center gap-4 text-primary-500 hover:text-primary-400 transition-colors duration-300"
-                >
-                  <span className="font-sans font-medium text-sm">
-                    查看全部文章
-                  </span>
-                  <MoveRightIcon className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300"></MoveRightIcon>
-                </a>
-              </div>
-            </div>
-            {/*Column*/}
-            <div className="bg-muted-100 dark:bg-muted-800 rounded-lg px-6 my-6">
-              <Posts data={posts} mini singlColumn />
-            </div>
-          </div>
-        </div>
-      </SectionContainer>
-      <SectionContainer
-        badge="最常使用"
-        title="常青圃"
-        subtitle="无论季节更迭，这里永远孕育着最新的收获。"
-      >
-        <div className="space-y-6 lg:pb-20">
-          {activityCards.length > 0 ? (
-            activityCards.map((card, index) => (
-              <ActivityCard
-                key={card.id}
-                title={card.title}
-                imgUrl={card.imgUrl || ''}
-                description={card.description}
-                href={card.href}
-                actionName={card.actionName}
+        <Center axis="horizontal">
+          <VStack width="100%" maxWidth={1160} gap={4}>
+            <HStack justify="between" vAlign="center" wrap="wrap" gap={3}>
+              <HStack gap={3} vAlign="center" wrap="wrap">
+                <Heading level={3}>知识库</Heading>
+                <Text type="supporting" color="secondary">
+                  按主题装订成册的系统化笔记与读书脉络
+                </Text>
+              </HStack>
+
+              <Button
+                label="全部书册"
+                variant="ghost"
+                size="sm"
+                href="/books"
+                endContent={<Icon icon="chevronRight" size="xsm" />}
               />
-            ))
-          ) : null}
-        </div>
-      </SectionContainer>
-      <SectionContainer
-        badge="知识库"
-        title="知识库"
-        subtitle="作者精心整理的知识体系，涵盖技术、工具、读书等多个领域。"
-      >
-        <div className="w-full max-w-7xl mx-auto py-6 relative">
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h2 className="font-heading font-bold text-4xl text-muted-800 dark:text-white">
-                精选知识库
-              </h2>
-              <p className="font-sans text-lg text-muted-500 dark:text-muted-400">
-                探索作者的知识体系，获取有价值的信息和见解。
-              </p>
-            </div>
-            <a
-              href="/books"
-              className="group inline-flex items-center gap-4 text-primary-500 hover:text-primary-400 transition-colors duration-300"
-            >
-              <span className="font-sans font-medium text-sm">
-                查看全部知识库
-              </span>
-              <MoveRightIcon className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300"></MoveRightIcon>
-            </a>
-          </div>
-          <BookSwiper books={books} />
-        </div>
-      </SectionContainer>
-    </Fragment>
+            </HStack>
+
+            {books.length > 0 ? (
+              <Grid
+                columns={{ minWidth: 300, max: 3, repeat: "fill" }}
+                gap={3}
+                align="stretch"
+              >
+                {books.slice(0, 6).map((book: any) => {
+                  const chapters: Array<{
+                    id: number;
+                    title: string | null;
+                    updated_at: Date | null;
+                  }> = Array.isArray(book.posts) ? book.posts : [];
+                  const bookTags: Array<{ id: number; name: string | null }> = (
+                    book.tags || []
+                  ).filter(Boolean);
+
+                  return (
+                    <Card key={book.id} padding={0}>
+                      <VStack gap={0} height="100%" justify="between">
+                        <VStack gap={0} width="100%">
+                          {/* Full-width 16:9 Book Cover with Refined Frosted Title Plate */}
+                          <Overlay
+                            scrim={false}
+                            position="bottom"
+                            align="end"
+                            content={
+                              <VStack padding={2} width="100%">
+                                <Card
+                                  padding={3}
+                                  elevation="low"
+                                  className="bg-[color-mix(in_srgb,var(--color-background-card)_88%,transparent)] backdrop-blur-md"
+                                >
+                                  <VStack gap={0.5} hAlign="start">
+                                    <Link
+                                      href={`/posts/${book.id}`}
+                                      color="primary"
+                                    >
+                                      <Heading level={4} maxLines={1}>
+                                        {book.title || "未命名知识库"}
+                                      </Heading>
+                                    </Link>
+                                    <Text type="supporting" color="secondary">
+                                      {chapters.length > 0
+                                        ? `共 ${chapters.length} 篇章节`
+                                        : "专题手册"}
+                                    </Text>
+                                  </VStack>
+                                </Card>
+                              </VStack>
+                            }
+                          >
+                            <AspectRatio ratio={16 / 9} fit="cover">
+                              <CoverImage
+                                src={book.cover_image}
+                                fallbackSrc={`/img/covers/cover-${(Math.abs(book.id) % 6) + 1}.svg`}
+                                alt={book.title || "知识库封面"}
+                                width={560}
+                                height={315}
+                              />
+                            </AspectRatio>
+                          </Overlay>
+
+                          <VStack gap={2} padding={4} width="100%">
+                            {chapters.length > 0 ? (
+                              <List density="compact" edge="flush">
+                                {chapters.slice(0, 3).map((chapter) => (
+                                  <ListItem
+                                    key={chapter.id}
+                                    href={`/posts/${chapter.id}`}
+                                    label={chapter.title || "章节"}
+                                    endContent={
+                                      chapter.updated_at ? (
+                                        <Text
+                                          type="supporting"
+                                          color="secondary"
+                                          hasTabularNumbers
+                                        >
+                                          {getDateString(chapter.updated_at)}
+                                        </Text>
+                                      ) : undefined
+                                    }
+                                  />
+                                ))}
+                              </List>
+                            ) : (
+                              <Text
+                                type="supporting"
+                                color="secondary"
+                                maxLines={3}
+                                as="p"
+                              >
+                                {stripPlainExcerpt(book.excerpt) ||
+                                  "点击进入浏览完整目录与正文。"}
+                              </Text>
+                            )}
+                          </VStack>
+                        </VStack>
+
+                        <HStack
+                          justify="between"
+                          vAlign="center"
+                          width="100%"
+                          gap={2}
+                          paddingInline={4}
+                          paddingBlockEnd={4}
+                        >
+                          <HStack gap={1} wrap="wrap">
+                            {bookTags.slice(0, 2).map((tag) => (
+                              <Token
+                                key={tag.id}
+                                size="sm"
+                                label={tag.name || "标签"}
+                                href={`/tags/${tag.id}`}
+                              />
+                            ))}
+                          </HStack>
+                          <Link
+                            href={`/posts/${book.id}`}
+                            type="supporting"
+                          >
+                            阅读全册
+                          </Link>
+                        </HStack>
+                      </VStack>
+                    </Card>
+                  );
+                })}
+              </Grid>
+            ) : (
+              <EmptyState
+                isCompact
+                title="暂无知识库书册"
+                description="整理完成的专题知识库将会陈列在这里。"
+              />
+            )}
+          </VStack>
+        </Center>
+      </Section>
+    </VStack>
   );
 }
-
-

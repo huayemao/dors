@@ -76,6 +76,7 @@ const nextConfig = {
   serverExternalPackages: ["prisma", "shiki", 'vscode-oniguruma'],
   experimental: {
     proxyClientMaxBodySize: '20mb',
+    optimizePackageImports: ['@astryxdesign/core'],
   },
   basePath:
     process.env.OUTPUT_MODE === "export" && process.env.GITHUB_PAGE

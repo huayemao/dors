@@ -437,7 +437,7 @@ export function FooterForm({ settings }: FooterFormProps) {
                     <div className="flex flex-col md:flex-row gap-3 title-font font-medium items-center md:justify-start justify-center text-muted-800 dark:text-white">
                       <img
                         className="h-10"
-                        src="/favicon.svg"
+                        src="/img/profile.svg"
                         alt="dors logo"
                         width="40"
                         height="40"

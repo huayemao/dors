@@ -10,3 +10,5 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - '@glint-ui/react@0.1.2'
+  - '@astryxdesign/*'
+  - '@stylexjs/*'

@@ -8,9 +8,13 @@
     "start": "next start",
     "lint": "eslint .",
     "db:generate": "prisma generate --schema=./prisma/schema.prisma",
-    "db:pull": "prisma db pull --schema=./prisma/schema.prisma"
+    "db:pull": "prisma db pull --schema=./prisma/schema.prisma",
+    "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs"
   },
   "dependencies": {
+    "@astryxdesign/cli": "^0.7.36",
+    "@astryxdesign/core": "^0.7.36",
+    "@astryxdesign/theme-stone": "^0.7.36",
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
     "@glint-ui/react": "^0.1.2",
@@ -23,6 +27,7 @@
     "@prisma/client": "^4.12.0",
     "@radix-ui/react-context-menu": "^2.2.2",
     "@stefanprobst/rehype-extract-toc": "^3.0.0",
+    "@stylexjs/stylex": "^0.19.2",
     "@uidotdev/usehooks": "^2.4.1",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",

@@ -1,14 +1,21 @@
+"use client";
+
 import { SITE_META } from "@/constants";
 import { isDataURL } from "@/lib/utils";
 import Image from "next/image";
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 export interface CoverImageProps {
   src?:
     | string
     | {
         src?: { large?: string; small?: string; [key: string]: any };
-        dataURLs?: { small?: string; large?: string; blur?: string; [key: string]: any };
+        dataURLs?: {
+          small?: string;
+          large?: string;
+          blur?: string;
+          [key: string]: any;
+        };
         [key: string]: any;
       }
     | null
@@ -33,7 +40,12 @@ export function resolveCoverUrl(
     | string
     | {
         src?: { large?: string; small?: string; [key: string]: any };
-        dataURLs?: { small?: string; large?: string; [key: string]: any };
+        dataURLs?: {
+          small?: string;
+          large?: string;
+          blur?: string;
+          [key: string]: any;
+        };
         [key: string]: any;
       }
     | null
@@ -52,10 +64,39 @@ export function resolveCoverUrl(
   );
 }
 
+function resolveCandidateUrls(
+  input: CoverImageProps["src"],
+  fallback: string
+): string[] {
+  const candidates: string[] = [];
+  const push = (val?: string | null) => {
+    if (typeof val === "string") {
+      const trimmed = val.trim();
+      if (trimmed && !candidates.includes(trimmed)) {
+        candidates.push(trimmed);
+      }
+    }
+  };
+
+  if (typeof input === "string") {
+    push(input);
+  } else if (input && typeof input === "object") {
+    push(input.src?.large);
+    push(input.src?.small);
+    push(input.dataURLs?.large);
+    push(input.dataURLs?.small);
+  }
+  push(fallback);
+  if (fallback !== DEFAULT_FALLBACK_COVER) {
+    push(DEFAULT_FALLBACK_COVER);
+  }
+  return candidates;
+}
+
 /**
- * Unified, safe cover image component.
- * Automatically chooses between native <img> and Next.js <Image>
- * while guaranteeing no null pointer exceptions or image loading crashes.
+ * Unified, resilient cover image component.
+ * Automatically falls back through candidate URLs (large -> small -> inline dataURL -> preset SVG)
+ * on network/hotlink errors so cards never render broken image icons.
  */
 export function CoverImage({
   src,
@@ -68,7 +109,25 @@ export function CoverImage({
   priority,
   unoptimized,
 }: CoverImageProps) {
-  const url = resolveCoverUrl(src, fallbackSrc);
+  const candidates = useMemo(
+    () => resolveCandidateUrls(src, fallbackSrc),
+    [src, fallbackSrc]
+  );
+  const [candidateIndex, setCandidateIndex] = useState(0);
+
+  useEffect(() => {
+    setCandidateIndex(0);
+  }, [candidates]);
+
+  const url =
+    candidates[Math.min(candidateIndex, candidates.length - 1)] ||
+    DEFAULT_FALLBACK_COVER;
+
+  const handleError = () => {
+    setCandidateIndex((prev) =>
+      prev < candidates.length - 1 ? prev + 1 : prev
+    );
+  };
 
   const isNativeImg =
     isDataURL(url) ||
@@ -86,6 +145,7 @@ export function CoverImage({
         height={height}
         className={className}
         loading={priority ? "eager" : "lazy"}
+        onError={handleError}
       />
     );
   }
@@ -106,6 +166,7 @@ export function CoverImage({
       unoptimized={shouldUnoptimize}
       placeholder={blurDataURL ? "blur" : undefined}
       blurDataURL={blurDataURL || undefined}
+      onError={handleError}
     />
   );
 }

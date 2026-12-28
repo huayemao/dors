@@ -1,10 +1,15 @@
-import { SITE_META } from "@/constants";
+import "@/styles/layers.css";
+import "@astryxdesign/core/reset.css";
+import "@astryxdesign/core/astryx.css";
+import "@/astryx-themes";
 import "@/styles/globals.css";
+import { SITE_META } from "@/constants";
 import { ShurikenUIProvider } from "@glint-ui/react";
 import { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { AppTip } from "./AppTip";
 import { AppToaster } from "@/components/Base/AppToaster";
+import { AstryxProvider } from "@/components/AstryxProvider";
 
 import type { JSX } from "react";
 
@@ -24,7 +29,10 @@ export const metadata: Metadata = {
   description: SITE_META.description + SITE_META.introduction,
   abstract: SITE_META.description + SITE_META.introduction,
   authors: SITE_META.author,
-  icons: { icon: ["/favicon.ico", { sizes: 'any', url: '/favicon.svg', type: 'image/svg+xml' }], apple: "/apple-touch-icon.png" },
+  icons: {
+    icon: [{ sizes: "any", url: "/img/profile.svg", type: "image/svg+xml" }],
+    apple: "/img/profile.svg",
+  },
   openGraph: {
     description: SITE_META.description + SITE_META.introduction,
     images: SITE_META.url + "/img/huayemao.png",
@@ -80,11 +88,13 @@ export default async function RootLayout({
           ></Script>
           <Script defer src="https://mserver.white-noise.online:5443/script.js" data-website-id="aaca54ff-4fdb-4797-b920-fe744890ce1b"></Script>
         </head>
-        <body className="min-h-screen flex flex-col w-screen overflow-x-hidden">
-          {children}
-          <AppToaster />
-          <AppTip></AppTip>
-          {modal}
+        <body className="min-h-screen flex flex-col w-full overflow-x-hidden">
+          <AstryxProvider>
+            {children}
+            <AppToaster />
+            <AppTip></AppTip>
+            {modal}
+          </AstryxProvider>
         </body>
       </html>
     </ShurikenUIProvider>

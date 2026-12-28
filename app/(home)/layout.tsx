@@ -1,3 +1,4 @@
+import { AppShell } from "@astryxdesign/core/AppShell";
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import { getAllCategories } from "@/lib/server/categories";
@@ -10,7 +11,6 @@ import type { ReactNode } from "react";
 
 export default async function MainLayout({
   children,
-  params,
 }: {
   children: ReactNode;
   params: any;
@@ -20,14 +20,18 @@ export default async function MainLayout({
   const resourceItems = await getResourceItems();
 
   return (
-    <>
-      <CategoriesContextProvider Categories={categories}>
-        <TagsContextProvider tags={tags}>
-          <Nav resourceItems={resourceItems}></Nav>
-          <main className="flex-1">{children}</main>
+    <CategoriesContextProvider Categories={categories}>
+      <TagsContextProvider tags={tags}>
+        <AppShell
+          height="auto"
+          variant="section"
+          contentPadding={0}
+          topNav={<Nav resourceItems={resourceItems} />}
+        >
+          {children}
           <Footer />
-        </TagsContextProvider>
-      </CategoriesContextProvider>
-    </>
+        </AppShell>
+      </TagsContextProvider>
+    </CategoriesContextProvider>
   );
 }
