@@ -1,12 +1,14 @@
-import Prose from "@/components/Base/Prose";
-import { Footer } from "@/components/Footer";
-import Post from "@/components/Post";
-import { SITE_META } from "@/constants";
-import { getPost, getPostBySlug, getPostIds } from "@/lib/server/posts";
 import { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { Section } from "@astryxdesign/core/Section";
+import { Center } from "@astryxdesign/core/Center";
+import { VStack } from "@astryxdesign/core/VStack";
 
+import Prose from "@/components/Base/Prose";
 import { PostLangSync } from "@/components/Post/PostLangSync";
+import { SITE_META } from "@/constants";
+import parseMDX from "@/lib/mdx/parseMDX";
+import { getPostBySlug, getPostIds } from "@/lib/server/posts";
 import {
   getOgLocale,
   getPostLang,
@@ -29,13 +31,10 @@ export async function generateStaticParams() {
   return params;
 }
 
-export async function generateMetadata(
-  props: {
-    params: Promise<{ slug: string }>;
-  }
-): Promise<Metadata> {
+export async function generateMetadata(props: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
   const params = await props.params;
-  // read route params
   const slug = params.slug;
   const post = await getPostBySlug(slug);
 
@@ -43,7 +42,6 @@ export async function generateMetadata(
     return notFound();
   }
 
-  // 写在这里是故意的，这里写了，page 中就需要写，而也能实现跳转
   if (post.protected) {
     return redirect("/protected/" + post.id);
   }
@@ -61,7 +59,8 @@ export async function generateMetadata(
     .concat(headers)
     .filter((e) => !!e);
 
-  const coverImageUrl = (post.cover_image as any)?.src?.large || '/img/covers/cover-1.svg';
+  const coverImageUrl =
+    (post.cover_image as any)?.src?.large || "/img/covers/cover-1.svg";
   const smallImage = (post.cover_image as any)?.dataURLs?.small;
   const lang = getPostLang(post.meta);
   const strings = getPostStrings(lang);
@@ -94,9 +93,10 @@ export async function generateMetadata(
   };
 }
 
-export default async function page(props) {
+export default async function page(props: {
+  params: Promise<{ slug: string; id?: string }>;
+}) {
   const params = await props.params;
-
   const slug = params.slug;
 
   if (!slug) {
@@ -109,19 +109,23 @@ export default async function page(props) {
     return notFound();
   }
   if (post.type.includes("collection")) {
-    return redirect("/notes/" + params.id);
+    return redirect("/notes/" + post.id);
   }
 
   const lang = getPostLang(post.meta);
+  const { content } = await parseMDX(post);
 
   return (
-    <div lang={lang}>
+    <>
       <PostLangSync lang={lang} />
-      <section className="container mx-auto py-16 px-6">
-        <Prose content={post.content} className="max-w-full" />
-      </section>
-      {/* 这里只是为了能在 mdx 中动态使用这个  class ... */}
-      <div className="lg:grid-cols-4"></div>
-    </div>
+      <Section variant="transparent" paddingBlock={10} paddingInline={6}>
+        <Center axis="horizontal">
+          <VStack width="100%" maxWidth={1040}>
+            <Prose content={content} className="max-w-full" />
+          </VStack>
+        </Center>
+      </Section>
+      <VStack className="lg:grid-cols-4 hidden" />
+    </>
   );
 }

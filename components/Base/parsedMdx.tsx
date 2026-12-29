@@ -1,28 +1,29 @@
 "use client";
-import { parseMDXClient } from "@/lib/mdx/parseMDXClient";
-import { BaseButton, BasePlaceload } from "@glint-ui/react";
-import { MDXContent } from "mdx/types";
-import {
+
+import React, {
   isValidElement,
   ReactElement,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import { MDXContent } from "mdx/types";
+import { useMediaQuery } from "@uidotdev/usehooks";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { VStack } from "@astryxdesign/core/VStack";
+
+import { parseMDXClient } from "@/lib/mdx/parseMDXClient";
 import c from "@/styles/prose.module.css";
-import { cn, getDateStr } from "@/lib/utils";
-import { ArrowRight, ChevronRight, Ellipsis } from "lucide-react";
+import { cn } from "@/lib/utils";
 import withClientOnly from "@/lib/client/utils/withClientOnly";
 import LightBox from "./LightBox";
-import { useMediaQuery } from "@uidotdev/usehooks";
-import React from "react";
 import Gallery from "../Gallery";
 import { filterEmptyLines } from "@/lib/mdx/filterEmptyLines";
 
 const parsedMdx = withClientOnly(Content);
 
 export default parsedMdx;
+
 function Content({
   content,
   preview = false,
@@ -43,7 +44,6 @@ function Content({
     onLoadingChange?.(true);
     parseMDXClient(content)
       .then((res) => {
-        // 这里的 type 是 function
         setRes(res);
       })
       .finally(() => {
@@ -52,83 +52,49 @@ function Content({
       });
   }, [content, onLoadingChange]);
 
-  // function update() {
-  //   if (!preview || !ref.current) {
-  //     return;
-  //   }
-
-  //   let _html = "";
-
-  //   const div = document.createElement("div");
-  //   div.innerHTML = ref.current.innerHTML;
-  //   if (!div.textContent) {
-  //     return;
-  //   }
-
-  //   const gallery = div.querySelector('[class^="gallery"]');
-
-  //   if (gallery) {
-  //     gallery.innerHTML = "";
-  //   }
-  //   const children = Array.from(div.children)
-  //     .filter((e) => !!e.textContent)
-  //     .slice(0, 3);
-  //   _html += children.map((e) => e.outerHTML).join("");
-
-  //   const img =
-  //     ref.current.querySelector("img") ||
-  //     ref.current.querySelector("video") ||
-  //     ref.current.querySelector("audio");
-  //   if (img && !_html.includes(img.outerHTML)) {
-  //     _html = img.outerHTML + _html;
-  //   }
-  //   setHTML(_html);
-  // }
-
   return (
     <>
       <article
         ref={ref}
         className={cn(
           c.content,
-          "dark:prose-invert prose lg:prose-xl py-6 overflow-hidden",
+          "prose max-w-none dark:prose-invert overflow-hidden",
           className,
           { hidden: loading }
         )}
       >
         {typeof result == "function"
           ? React.Children.toArray(result({}).props.children[0]).slice(
-            0,
-            preview ? 12 : undefined
-          )
+              0,
+              preview ? 12 : undefined
+            )
           : isValidElement(result) && preview
             ? extractPreview(result)
             : result}
       </article>
       {loading && (
-        <div className="space-y-2 py-6 ">
-          <BasePlaceload className="h-4 w-full rounded" />
-          <BasePlaceload className="h-4 w-3/4 rounded" />
-          <BasePlaceload className="h-4 w-full rounded" />
-        </div>
+        <VStack gap={2} paddingBlock={4} width="100%">
+          <Skeleton height={16} width="100%" index={0} />
+          <Skeleton height={16} width="78%" index={1} />
+          <Skeleton height={16} width="92%" index={2} />
+        </VStack>
       )}
       {!preview && <LightBox gallery={ref.current!} />}
     </>
   );
 
-  function extractPreview(result: ReactElement<any>): React.ReactNode {
-    // console.log(result);
-    if (result.type.toString() == React.Fragment.toString()) {
-      const children = React.Children.toArray(result.props.children);
+  function extractPreview(el: ReactElement<any>): React.ReactNode {
+    if (el.type.toString() == React.Fragment.toString()) {
+      const children = React.Children.toArray(el.props.children);
       return children.slice(0, 12);
     }
 
-    const isGallery = result.type.toString() == Gallery.toString();
+    const isGallery = el.type.toString() == Gallery.toString();
     if (isGallery) {
-      const { children: galleryChildren, ...props } = result.props;
+      const { children: galleryChildren } = el.props;
       const p = React.Children.toArray(galleryChildren)[0] as ReactElement<any>;
-      const c = React.Children.toArray(p.props.children);
-      const changedChildren = filterEmptyLines(c);
+      const items = React.Children.toArray(p.props.children);
+      const changedChildren = filterEmptyLines(items);
       const threshold = isMobile ? 4 : 9;
       const id = "g" + Date.now().toString();
 
@@ -141,13 +107,17 @@ function Content({
           >
             {changedChildren.map((e: ReactElement<any>, i) => ({
               ...e,
-              props: { ...e.props, preview: true, className: cn({ 'hidden': i >= threshold }) },
+              props: {
+                ...e.props,
+                preview: true,
+                className: cn({ hidden: i >= threshold }),
+              },
             }))}
           </Gallery>
-          <LightBox gallery={"#" + id}></LightBox>
+          <LightBox gallery={"#" + id} />
         </>
       );
     }
-    return result;
+    return el;
   }
 }

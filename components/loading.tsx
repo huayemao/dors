@@ -1,20 +1,12 @@
-import { cn } from "@/lib/utils";
-import styles from "@/styles/loading.module.css";
+import { Center } from "@astryxdesign/core/Center";
+import { Spinner } from "@astryxdesign/core/Spinner";
+
 export default function Loading({ className }: { className?: string }) {
-  // You can add any UI inside Loading, including a Skeleton.
+  void className;
+
   return (
-    <div
-      className={cn(
-        "h-full w-full min-h-[75vh] flex items-center justify-center", 
-        className
-      )}
-    >
-      <div className={styles.container}>
-        <span className={styles.item}></span>
-        <span className={styles.item}></span>
-        <span className={styles.item}></span>
-        <span className={styles.item}></span>
-      </div>
-    </div>
+    <Center axis="both" width="100%" minHeight="65vh" padding={6}>
+      <Spinner size="xl" shade="subtle" label="加载中…" aria-label="页面加载中" />
+    </Center>
   );
 }

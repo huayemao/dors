@@ -1,3 +1,151 @@
+/* Astryx Docsite-aligned editorial prose scale (comfortable CJK+Latin reading rhythm) */
+.content {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--color-text-primary);
+  --tw-prose-body: var(--color-text-primary);
+  --tw-prose-headings: var(--color-text-primary);
+  --tw-prose-lead: var(--color-text-secondary);
+  --tw-prose-links: var(--color-text-primary);
+  --tw-prose-bold: var(--color-text-primary);
+  --tw-prose-counters: var(--color-text-secondary);
+  --tw-prose-bullets: var(--color-text-secondary);
+  --tw-prose-hr: var(--color-border);
+  --tw-prose-quotes: var(--color-text-secondary);
+  --tw-prose-quote-borders: var(--color-border);
+  --tw-prose-captions: var(--color-text-secondary);
+  --tw-prose-code: var(--color-text-primary);
+  --tw-prose-th-borders: var(--color-border);
+  --tw-prose-td-borders: var(--color-border);
+  --tw-prose-invert-body: var(--color-text-primary);
+  --tw-prose-invert-headings: var(--color-text-primary);
+  --tw-prose-invert-lead: var(--color-text-secondary);
+  --tw-prose-invert-links: var(--color-text-primary);
+  --tw-prose-invert-bold: var(--color-text-primary);
+  --tw-prose-invert-counters: var(--color-text-secondary);
+  --tw-prose-invert-bullets: var(--color-text-secondary);
+  --tw-prose-invert-hr: var(--color-border);
+  --tw-prose-invert-quotes: var(--color-text-secondary);
+  --tw-prose-invert-quote-borders: var(--color-border);
+  --tw-prose-invert-captions: var(--color-text-secondary);
+  --tw-prose-invert-code: var(--color-text-primary);
+  --tw-prose-invert-th-borders: var(--color-border);
+  --tw-prose-invert-td-borders: var(--color-border);
+}
+
+@media (min-width: 768px) {
+  .content {
+    font-size: 1.125rem;
+    line-height: 1.8;
+  }
+}
+
+/* Ensure body, lists, tables, and quotes all share the exact same article font */
+.content :is(p, ul, ol, li, blockquote, td, th, figcaption) {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.content :is(h1, h2, h3, h4, h5, h6)[id] {
+  scroll-margin-top: calc(var(--appshell-header-height, 64px) + 28px);
+}
+
+.content :is(h1, h2, h3, h4) {
+  font-family: var(--font-sans, inherit);
+  letter-spacing: -0.015em;
+}
+
+.content h2 {
+  margin-top: 2.25em;
+  margin-bottom: 0.75em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.content h3 {
+  margin-top: 1.75em;
+  margin-bottom: 0.6em;
+}
+
+.content a:not([class*="astryx-"]) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--color-border);
+  transition: text-decoration-color 150ms ease;
+}
+
+.content a:not([class*="astryx-"]):hover {
+  text-decoration-color: var(--color-text-primary);
+}
+
+.content :not(pre):not(:global(.code-container)) > code {
+  font-size: 0.875em;
+  font-weight: 500;
+  padding: 0.15em 0.4em;
+  border-radius: 6px;
+  background-color: var(--color-background-muted);
+  border: 1px solid var(--color-border);
+}
+
+.content :not(pre) > code::before,
+.content :not(pre) > code::after {
+  content: none;
+}
+
+.content pre,
+.content pre code,
+.content :global(.code-container),
+.content :global(.code-container) code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+.content pre code,
+.content :global(.code-container) code {
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  font-weight: 400;
+  color: inherit;
+}
+
+/* Clean, restrained Stone blockquote (overrides Tailwind Typography defaults cleanly) */
+.content blockquote {
+  position: static;
+  quotes: none;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+  border: 0;
+  border-inline-start: 3px solid var(--color-border-strong, var(--color-text-secondary));
+  background-color: var(--color-background-muted);
+  border-radius: 0 var(--radius-element, 8px) var(--radius-element, 8px) 0;
+  padding: 0.875rem 1.25rem;
+  margin-block: 1.5em;
+}
+
+.content blockquote::before,
+.content blockquote::after,
+.content blockquote p:first-of-type::before,
+.content blockquote p:last-of-type::after {
+  content: none;
+}
+
+.content blockquote > :first-child {
+  margin-top: 0;
+}
+
+.content blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.content img {
+  border-radius: var(--radius-container, 12px);
+}
+
 .content :global(.code-container) {
   @apply overflow-x-auto nui-slimscroll;
 }

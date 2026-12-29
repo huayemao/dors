@@ -43,7 +43,7 @@ export function GuideButton() {
       isOpen={isOpen}
       onOpenChange={setIsOpen}
       content={
-        <List density="balanced" hasDividers edge="flush">
+        <List density="balanced" hasDividers edge="padded">
           {GARDEN_PATHS.map((item) => (
             <ListItem
               key={item.href}

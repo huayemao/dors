@@ -5,7 +5,7 @@ import rehypeRaw from "rehype-raw";
 import withSlugs from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import remarkShikiTwoslash from "remark-shiki-twoslash";
-import theme from "shiki/themes/nord.json";
+import theme from "shiki/themes/material-darker.json";
 
 import remarkDirective from "remark-directive";
 import remarkMath from "remark-math";

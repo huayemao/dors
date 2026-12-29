@@ -9,7 +9,7 @@ import * as runtime from "react/jsx-runtime";
 import { components } from "@/lib/mdx/useComponents";
 import { directiveAdapterPlugin } from "./directiveAdapterPlugin";
 import { setWasm } from "shiki";
-import nord from "shiki/themes/nord.json";
+import shikiTheme from "shiki/themes/material-darker.json";
 import "katex/dist/katex.min.css";
 import { BaseCard, BaseHeading } from "@glint-ui/react";
 import { cn } from "@/lib/utils";
@@ -212,7 +212,7 @@ async function loadWasmAndLangs(langs: (string | any)[] = [
 
   const res = remarkShikiTwoslash({
     // @ts-ignore
-    theme: nord,
+    theme: shikiTheme,
     langs: langs as any,
     paths: {
       languages: "/shiki/languages/",

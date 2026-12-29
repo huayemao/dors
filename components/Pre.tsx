@@ -1,8 +1,8 @@
 "use client";
+
+import React, { useRef, type ComponentProps, type ReactElement } from "react";
 import { cn } from "@/lib/utils";
-import c from '@/styles/Pre.module.css';
-import type { ComponentProps, ReactElement } from "react";
-import React, { useRef } from "react";
+import c from "@/styles/Pre.module.css";
 import { CopyToClipboard } from "./copy-to-clipboard";
 
 export const Pre = ({
@@ -12,27 +12,37 @@ export const Pre = ({
 }: ComponentProps<"pre">): ReactElement<any> => {
   const preRef = useRef<HTMLPreElement | null>(null);
   const arr = React.Children.toArray(children) as ReactElement<any>[];
-  const lidEl = arr.filter((e) => e.props.className.includes("language-id"));
+  const lidEl = arr.filter((e) => e?.props?.className?.includes?.("language-id"));
   const containerEl = arr.filter((e) =>
-    e.props.className.includes("code-container")
+    e?.props?.className?.includes?.("code-container")
   );
+  const hasShikiParts = containerEl.length > 0;
+
   return (
-    <pre {...props} ref={preRef} className={cn("relative !pt-10 !overflow-x-hidden",c.shiki)}>
-      <div className="absolute top-0 right-0 left-0 flex items-center justify-between w-full px-6 py-2 pr-4 bg-muted-700 text-muted-100">
-        <span className="text-xs lowercase">
-          {lidEl ?? (lidEl as ReactElement<any>).props.children}
+    <pre
+      {...props}
+      ref={preRef}
+      className={cn(
+        "relative !pt-11 !overflow-x-hidden rounded-[var(--radius-container,12px)] border border-[var(--color-border)]",
+        c.shiki,
+        className
+      )}
+    >
+      <div className="absolute top-0 right-0 left-0 flex items-center justify-between w-full px-4 py-2 bg-white/5 border-b border-white/10 text-neutral-300">
+        <span className="font-mono text-xs lowercase tracking-wide opacity-80">
+          {lidEl.length > 0 ? lidEl : "code"}
         </span>
-        <div className="flex items-center space-x-1">
-          {
-            <CopyToClipboard
-              getValue={() =>
-                preRef.current?.querySelector("code")?.innerText || ""
-              }
-            />
-          }
+        <div className="flex items-center cursor-pointer opacity-80 hover:opacity-100 transition-opacity">
+          <CopyToClipboard
+            getValue={() =>
+              preRef.current?.querySelector("code")?.innerText ||
+              preRef.current?.innerText ||
+              ""
+            }
+          />
         </div>
       </div>
-      {containerEl}
+      {hasShikiParts ? containerEl : children}
     </pre>
   );
 };

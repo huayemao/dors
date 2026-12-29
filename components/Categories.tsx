@@ -1,31 +1,61 @@
 "use client";
-import { Category } from "@/components/Category";
-import { CategoriesContext } from "@/contexts/categories";
-import { BaseCard, BaseHeading } from "@glint-ui/react";
-import { useSelectedLayoutSegments } from "next/navigation";
+
 import { useContext } from "react";
+import { useSelectedLayoutSegments } from "next/navigation";
+import { Card } from "@astryxdesign/core/Card";
+import { VStack } from "@astryxdesign/core/VStack";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Icon } from "@astryxdesign/core/Icon";
+import { CategoriesContext } from "@/contexts/categories";
 
 export function Categories() {
   const segments = useSelectedLayoutSegments() || [];
   const categories = useContext(CategoriesContext);
-  const [seg, id] = segments;
+  const [, id] = segments;
+
+  const visibleCategories = categories.filter((e) => !e.hidden);
 
   return (
-    <BaseCard className="p-6  max-w-3xl mx-auto">
-      <BaseHeading as="h2" className="mb-6">全部分类</BaseHeading>
-      <div className="relative w-full grid grid-cols-2 lg:grid-cols-3 gap-6">
-        {categories
-          .filter((e) => !e.hidden)
-          .map((cat) => (
-            <Category
-              href={`/categories/${cat.id}`}
-              name={cat.name as string}
-              key={cat.id}
-              iconName={(cat.meta as { icon: string }).icon}
-              active={Number(id) === cat.id && segments.includes("categories")}
-            />
-          ))}
-      </div>
-    </BaseCard>
+    <Card padding={5} className="w-full">
+      <VStack gap={4} width="100%">
+        <Heading level={2}>全部分类</Heading>
+        <Divider />
+        <List density="balanced" hasDividers edge="padded">
+          {visibleCategories.map((cat) => {
+            const isActive =
+              Number(id) === cat.id && segments.includes("categories");
+            const desc = (cat.meta as { description?: string } | null)
+              ?.description;
+
+            return (
+              <ListItem
+                key={cat.id}
+                href={`/categories/${cat.id}`}
+                label={cat.name || "未分类"}
+                description={desc || undefined}
+                isSelected={isActive}
+                endContent={
+                  <Text
+                    type="supporting"
+                    color="secondary"
+                    hasTabularNumbers
+                  >
+                    {cat.postCount ?? 0} 篇
+                  </Text>
+                }
+              />
+            );
+          })}
+        </List>
+        {visibleCategories.length === 0 && (
+          <Text type="supporting" color="secondary">
+            暂无分类
+          </Text>
+        )}
+      </VStack>
+    </Card>
   );
 }

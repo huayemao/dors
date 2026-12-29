@@ -15,7 +15,8 @@ import Raw from "@/components/Raw";
 import Tag from "@/components/Tag";
 import ToolBox from "@/components/ToolBox";
 import Word from "@/components/Word";
-import { BaseButton, BaseCard } from "@glint-ui/react";
+import { BaseButton } from "@glint-ui/react";
+import { Card } from "@astryxdesign/core/Card";
 import React, { ReactElement, type JSX } from "react";
 import { filterEmptyLines } from "./filterEmptyLines";
 import NavList from "./NavList";
@@ -112,21 +113,21 @@ export const components = {
       return <div {...props} />;
     }
 
-    const colorMap = {
-      note: "default",
-      info: "info",
-      warning: "warning",
-      danger: "danger",
+    const directiveType = String(props["data-remark-directive"] || "note");
+    const accentBorderMap: Record<string, string> = {
+      info: "border-l-4 border-l-sky-500/70",
+      warning: "border-l-4 border-l-amber-500/80",
+      danger: "border-l-4 border-l-rose-500/80",
     };
 
     return (
-      <BaseCard
-        color={colorMap[props["data-remark-directive"]] || "default"}
-        className="p-6 py-4 my-2"
-        shadow="flat"
+      <Card
+        variant="muted"
+        padding={4}
+        className={`my-4 ${accentBorderMap[directiveType] || ""}`}
       >
         {children}
-      </BaseCard>
+      </Card>
     );
   },
   DictEntry: DictEntry,

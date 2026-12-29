@@ -1,13 +1,10 @@
+import { Card } from "@astryxdesign/core/Card";
+import { VStack } from "@astryxdesign/core/VStack";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Divider } from "@astryxdesign/core/Divider";
+
 import { Categories } from "@/components/Categories";
-import {
-  BaseButton,
-  BaseButtonAction,
-  BaseCard,
-  BaseHeading,
-  BaseTag,
-} from "@glint-ui/react";
-import Link from "next/link";
-import { Tags } from "./Tags";
+import { Tags } from "@/components/Tags";
 
 export function CatsAndTags({
   tags,
@@ -20,17 +17,22 @@ export function CatsAndTags({
   }[];
   simple?: boolean;
 }) {
+  void tags;
+
   return (
-    <div className="grid md:grid-cols-12 gap-6 ">
-      <div className="md:col-span-5">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full">
+      <div className="lg:col-span-4 w-full">
         <Categories />
       </div>
-      <BaseCard className="p-6  max-w-3xl mx-auto md:col-span-7">
-        <BaseHeading as="h2" className="mb-6">
-          {simple ? "精选标签" : "全部标签"}
-        </BaseHeading>
-        <Tags simple={simple}></Tags>
-      </BaseCard>
+      <div className="lg:col-span-8 w-full">
+        <Card padding={5} className="w-full">
+          <VStack gap={4} width="100%">
+            <Heading level={2}>{simple ? "精选标签" : "全部标签"}</Heading>
+            <Divider />
+            <Tags simple={simple} />
+          </VStack>
+        </Card>
+      </div>
     </div>
   );
 }

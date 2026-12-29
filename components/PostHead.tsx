@@ -1,92 +1,232 @@
-import { getPost } from "@/lib/server/posts";
-import { getDateString } from "@/lib/utils";
 import { ImageProps } from "next/image";
-import Link from "next/link";
-import { Category } from "./Category";
-import Tag from "./Tag";
-import { CoverImage } from "./CoverImage";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Link } from "@astryxdesign/core/Link";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Token } from "@astryxdesign/core/Token";
+import { Divider } from "@astryxdesign/core/Divider";
+import { AspectRatio } from "@astryxdesign/core/AspectRatio";
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
+import type { Toc } from "@stefanprobst/rehype-extract-toc";
 
-type Avatar = {
+import { getPost } from "@/lib/server/posts";
+import { getBooksByPostId } from "@/lib/server/service/book";
+import { getDateString } from "@/lib/utils";
+import {
+  getPostLang,
+  getPostStrings,
+  type PostUIStrings,
+} from "@/lib/isomorphic/postLocale";
+import { CoverImage } from "./CoverImage";
+import { BackButton } from "./Post/BackButton";
+import { ActionButton } from "./Post/ActionButton";
+
+type AvatarInfo = {
   alt: string;
-  src: ImageProps["src"];
+  src?: ImageProps["src"];
 };
 
-type Post = Partial<Awaited<ReturnType<typeof getPost>>>;
+type PostData = Partial<Awaited<ReturnType<typeof getPost>>>;
 
 interface Props {
-  post: Post;
-  url: ImageProps["src"];
+  post: PostData;
+  url?: ImageProps["src"];
   blurDataURL?: string;
-  avatar: Avatar;
+  avatar?: AvatarInfo;
+  strings?: PostUIStrings;
+  books?: Awaited<ReturnType<typeof getBooksByPostId>>;
+  relatedPosts?: any[];
+  toc?: Toc | null;
 }
 
-const PostHead = ({ post, url, avatar, blurDataURL }: Props) => {
+const PostHead = ({
+  post,
+  url,
+  blurDataURL,
+  strings: passedStrings,
+  books,
+  relatedPosts,
+  toc,
+}: Props) => {
+  const lang = getPostLang(post?.meta);
+  const strings = passedStrings ?? getPostStrings(lang);
   const cat = post?.posts_category_links?.[0]?.categories;
+  const primaryBook = books && books.length > 0 ? books[0] : null;
+  const isBook = post?.type === "book";
+
+  const hasConfiguredCover = Boolean(
+    (post?.cover_image as any)?.src?.large ||
+      (post?.cover_image as any)?.src?.small ||
+      (post?.cover_image as any)?.dataURLs?.small ||
+      (typeof url === "string" &&
+        url.length > 0 &&
+        !url.endsWith("/img/covers/cover-1.svg"))
+  );
+
+  const isFirstCreated =
+    Boolean(post?.updated_at) &&
+    post?.updated_at?.toString() === post?.created_at?.toString();
+  const dateLabel = post?.updated_at
+    ? isFirstCreated
+      ? strings.createdAt(getDateString(post.updated_at))
+      : strings.updatedAt(getDateString(post.updated_at))
+    : "";
+
+  const validTags = (post?.tags || []).filter(
+    (t): t is NonNullable<typeof t> => Boolean(t && t.id && t.name)
+  );
 
   return (
-    <section className="w-full bg-muted-100 dark:bg-muted-900 pt-16">
-      <div className="w-full max-w-6xl mx-auto">
-        <div className="py-14 px-4 relative">
-          <div className="w-full mx-auto grid md:grid-cols-2 gap-2 ">
-            <div className="bg-cover bg-center w-full mb-5 md:mb-0 ptablet:px-5 ltablet:px-4">
-              <CoverImage
-                src={typeof url === "string" ? url : undefined}
-                blurDataURL={blurDataURL}
-                alt={post?.title || "featured image"}
-                width={512}
-                height={373}
-                priority
-                className="max-w-full h-auto lg:max-w-lg mx-auto object-cover md:w-[512px] md:h-[373px] rounded-3xl"
+    <VStack gap={6} width="100%">
+      {/* Top Navigation: Back + Breadcrumbs + Mobile Outline/Actions Drawer */}
+      <HStack
+        justify="between"
+        vAlign="center"
+        gap={3}
+        width="100%"
+        wrap="wrap"
+        className="print:hidden"
+      >
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          <BackButton label={strings.back} />
+          <Text type="supporting" color="disabled">
+            ·
+          </Text>
+          <Breadcrumbs variant="supporting">
+            <BreadcrumbItem href="/">{strings.home}</BreadcrumbItem>
+            {isBook ? (
+              <BreadcrumbItem href="/books">{strings.books}</BreadcrumbItem>
+            ) : primaryBook ? (
+              <BreadcrumbItem href={`/posts/${primaryBook.id}`}>
+                {primaryBook.title || strings.books}
+              </BreadcrumbItem>
+            ) : cat ? (
+              <BreadcrumbItem href={`/categories/${cat.id}`}>
+                {cat.name}
+              </BreadcrumbItem>
+            ) : null}
+            <BreadcrumbItem isCurrent>
+              {isBook
+                ? strings.bookCrumb
+                : primaryBook && cat?.name
+                  ? cat.name
+                  : strings.articleCrumb}
+            </BreadcrumbItem>
+          </Breadcrumbs>
+        </HStack>
+
+        <ActionButton post={post} posts={relatedPosts} toc={toc} />
+      </HStack>
+
+      {/* Framed 16:9 Cover Art (placed above title header) */}
+      {hasConfiguredCover ? (
+        <VStack
+          width="100%"
+          className="overflow-hidden rounded-[var(--radius-container,12px)] border border-[var(--color-border)] bg-[var(--color-background-muted)]"
+        >
+          <AspectRatio ratio={16 / 9}>
+            <CoverImage
+              src={post?.cover_image || (typeof url === "string" ? url : undefined)}
+              blurDataURL={blurDataURL}
+              alt={post?.title || "Article cover"}
+              width={960}
+              height={540}
+              priority
+              className="h-full w-full object-cover"
+            />
+          </AspectRatio>
+        </VStack>
+      ) : null}
+
+      {/* Editorial Title, Subtitle, Byline, and Tags */}
+      <VStack gap={4} width="100%">
+        <Heading level={1} type="display-2" textWrap="pretty">
+          {post?.title}
+        </Heading>
+
+        {post?.excerpt ? (
+          <Text
+            type="large"
+            weight="normal"
+            color="secondary"
+            as="p"
+            display="block"
+            textWrap="pretty"
+          >
+            {post.excerpt}
+          </Text>
+        ) : null}
+
+        {/* Author & Metadata Byline (Astryx AuthorByline pattern) */}
+        <HStack gap={3} vAlign="center" wrap="wrap">
+          <HStack gap={2} vAlign="center">
+            <Avatar
+              src="/img/profile.svg"
+              name={strings.authorName}
+              size="sm"
+              tooltip={false}
+            />
+            <Text type="supporting" weight="medium">
+              {strings.authorName}
+            </Text>
+          </HStack>
+
+          {cat ? (
+            <>
+              <Text type="supporting" color="disabled">
+                ·
+              </Text>
+              <Link
+                href={`/categories/${cat.id}`}
+                type="supporting"
+                color="secondary"
+              >
+                {cat.name}
+              </Link>
+            </>
+          ) : null}
+
+          {dateLabel ? (
+            <>
+              <Text type="supporting" color="disabled">
+                ·
+              </Text>
+              <Text type="supporting" color="secondary" hasTabularNumbers>
+                {dateLabel}
+              </Text>
+            </>
+          ) : null}
+
+          {post?.wordCount ? (
+            <>
+              <Text type="supporting" color="disabled">
+                ·
+              </Text>
+              <Text type="supporting" color="secondary" hasTabularNumbers>
+                {strings.wordCount(post.wordCount)}
+              </Text>
+            </>
+          ) : null}
+        </HStack>
+
+        {validTags.length > 0 ? (
+          <HStack gap={1.5} wrap="wrap" className="print:hidden">
+            {validTags.map((t) => (
+              <Token
+                key={t.id}
+                size="sm"
+                label={t.name as string}
+                href={`/tags/${t.id}`}
               />
-            </div>
+            ))}
+          </HStack>
+        ) : null}
 
-            <div className="h-full flex items-center ptablet:px-4 ltablet:px-6 break-words justify-center">
-              <div className="w-full max-w-lg space-x-2">
-                {!!post?.tags?.length &&
-                  post.tags.map(
-                    (t) =>
-                      t && (
-                        <Link href={"/tags/" + t.id} key={t.id}>
-                          <Tag type="secondary" text={t.name as string} />
-                        </Link>
-                      )
-                  )}
-
-                <h1 className="font-heading text-muted-800 dark:text-white font-extrabold text-3xl ltablet:text-4xl lg:text-4xl">
-                  {post?.title}
-                </h1>
-                <p
-                  className=" font-sans text-base text-muted-500 dark:text-muted-400 max-w-md my-4"
-                  style={{ wordBreak: "break-word" }}
-                >
-                  {post?.excerpt}
-                </p>
-                <div className="flex items-center justify-start w-full relative">
-                  {cat && (
-                    <div className="print:invisible">
-                      <Category
-                        href={`/categories/${cat.id}`}
-                        name={cat.name as string}
-                        key={cat.id}
-                        iconName={(cat.meta as { icon: string })?.icon}
-                      />
-                    </div>
-                  )}
-                  <div className="block ml-auto font-sans text-sm text-muted-400 text-right">
-                    <div>
-                      {post?.updated_at
-                        ? "更新于 " + getDateString(post?.updated_at)
-                        : ""}
-                    </div>
-                    <div>— {post?.wordCount} 字</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+        <Divider />
+      </VStack>
+    </VStack>
   );
 };
 

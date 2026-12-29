@@ -42,10 +42,10 @@ function ResponsiveNavHeading() {
   return (
     <TopNavHeading
       logo={<DorsBrandMark size={28} />}
-      heading="花野猫的数字花园"
+      logoLabel="花野猫的数字花园"
       headingHref="/"
       menu={
-        <List density="compact" edge="flush">
+        <List density="compact" edge="padded">
           <ListItem
             label="工作台"
             description="常用在线工具与本地微应用"

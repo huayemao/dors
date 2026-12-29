@@ -1,186 +1,175 @@
 "use client";
-import { TagsContext } from "@/contexts/tags";
-import { useContext, useState } from "react";
-import {
-  BaseButton,
-  BaseButtonAction,
-  BaseCard,
-  BaseHeading,
-  BaseTag,
-} from "@glint-ui/react";
-import Link from "next/link";
-import { ChevronDown, ChevronUp, Hash } from "lucide-react";
-import { SearchInput } from "@/components/SearchInput";
 
-export function Tags({ simple }: { simple: boolean }) {
+import { useContext, useMemo, useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Token } from "@astryxdesign/core/Token";
+import { Button } from "@astryxdesign/core/Button";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Divider } from "@astryxdesign/core/Divider";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { TagsContext } from "@/contexts/tags";
+
+export function Tags({ simple = false }: { simple?: boolean }) {
   const tags = useContext(TagsContext);
   const [searchTerm, setSearchTerm] = useState("");
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [collapsedGroups, setCollapsedGroups] = useState<
+    Record<string, boolean>
+  >({});
 
-  // 按首字母分组
-  const groupedTags = tags.reduce((acc, tag) => {
-    if (!tag.name) return acc;
-    const firstLetter = tag.name.charAt(0).toUpperCase();
-    if (!acc[firstLetter]) {
-      acc[firstLetter] = [];
+  const normalizedQuery = searchTerm.trim().toLowerCase();
+
+  const filteredTags = useMemo(() => {
+    return tags.filter((tag) => {
+      if (!tag.name) return false;
+      if (!normalizedQuery) return true;
+      return tag.name.toLowerCase().includes(normalizedQuery);
+    });
+  }, [tags, normalizedQuery]);
+
+  const groupedTags = useMemo(() => {
+    const groups: Record<string, typeof tags> = {};
+    for (const tag of filteredTags) {
+      if (!tag.name) continue;
+      const firstLetter = tag.name.charAt(0).toUpperCase();
+      if (!groups[firstLetter]) {
+        groups[firstLetter] = [];
+      }
+      groups[firstLetter].push(tag);
     }
-    acc[firstLetter].push(tag);
-    return acc;
-  }, {} as Record<string, typeof tags>);
-
-  // 过滤标签
-  const filteredTags = tags.filter(tag => {
-    if (!tag.name) return false;
-    return tag.name.toLowerCase().includes(searchTerm.toLowerCase());
-  });
-
-  // 计算标签大小（基于使用频率）
-  const getTagSize = (count: number) => {
-    if (count > 20) return "md";
-    if (count > 10) return "sm";
-    return "sm";
-  };
-
-  // 计算标签颜色（基于使用频率）
-  const getTagColor = (count: number) => {
-    if (count > 20) return "primary";
-    if (count > 10) return "info";
-    if (count > 5) return "light";
-    return "muted";
-  };
+    return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
+  }, [filteredTags]);
 
   const toggleGroup = (group: string) => {
-    setExpandedGroups(prev => ({
+    setCollapsedGroups((prev) => ({
       ...prev,
-      [group]: !prev[group]
+      [group]: !prev[group],
     }));
   };
 
-  // 显示搜索结果或分组标签
-  const displayTags = searchTerm
-    ? filteredTags.slice(0, simple ? 10 : undefined)
-    : tags.slice(0, simple ? 10 : undefined);
+  const displaySimpleTags = filteredTags.slice(0, 12);
 
   return (
-    <div className="space-y-6">
-      <SearchInput
+    <VStack gap={5} width="100%">
+      <TextInput
+        type="search"
+        label="搜索标签"
+        isLabelHidden
+        startIcon="search"
+        hasClear
+        placeholder="搜索标签…"
         value={searchTerm}
-        onChange={(v: string) => setSearchTerm(v)}
-        placeholder="搜索标签..."
+        onChange={(value) => setSearchTerm(value)}
+        width="100%"
       />
 
-      {/* 搜索结果 */}
-      {searchTerm && (
-        <div className="flex flex-wrap gap-3">
-          {displayTags.map(({ name, id, tags_posts_links }) => (
-            <Link 
-              href={`/tags/${id}`} 
-              key={id} 
-              className="group"
-            >
-              <BaseTag
-                size={getTagSize(tags_posts_links.length)}
-                variant="solid"
-                shadow="hover"
-                color={getTagColor(tags_posts_links.length)}
-              >
-                <span className="font-medium">{name}</span>
-                <span className="ml-2 text-sm opacity-60">({tags_posts_links.length})</span>
-              </BaseTag>
-            </Link>
+      {filteredTags.length === 0 ? (
+        <EmptyState
+          isCompact
+          title="没有找到匹配的标签"
+          description="试试更换关键词，或清空搜索查看全部标签。"
+          actions={
+            searchTerm ? (
+              <Button
+                label="清空搜索"
+                variant="secondary"
+                size="sm"
+                onClick={() => setSearchTerm("")}
+              />
+            ) : undefined
+          }
+        />
+      ) : simple ? (
+        <HStack gap={2} wrap="wrap" vAlign="center">
+          {displaySimpleTags.map(({ name, id, tags_posts_links }) => (
+            <Token
+              key={id}
+              size="sm"
+              label={name || "标签"}
+              href={`/tags/${id}`}
+              endContent={
+                <Text type="supporting" color="secondary" hasTabularNumbers>
+                  {tags_posts_links.length}
+                </Text>
+              }
+            />
           ))}
-          {displayTags.length === 0 && (
-            <p className="text-muted-foreground py-8 text-center w-full">没有找到匹配的标签</p>
-          )}
-        </div>
-      )}
+          <Button label="更多标签" variant="ghost" size="sm" href="/tags" />
+        </HStack>
+      ) : normalizedQuery ? (
+        <HStack gap={2} wrap="wrap" vAlign="center">
+          {filteredTags.map(({ name, id, tags_posts_links }) => (
+            <Token
+              key={id}
+              size="md"
+              label={name || "标签"}
+              href={`/tags/${id}`}
+              endContent={
+                <Text type="supporting" color="secondary" hasTabularNumbers>
+                  {tags_posts_links.length}
+                </Text>
+              }
+            />
+          ))}
+        </HStack>
+      ) : (
+        <VStack gap={4} width="100%">
+          {groupedTags.map(([group, groupTags], idx) => {
+            const isCollapsed = Boolean(collapsedGroups[group]);
 
-      {/* 标签云（非搜索模式） */}
-      {!searchTerm && !simple && (
-        <div className="space-y-6">
-          {Object.entries(groupedTags)
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([group, groupTags]) => (
-              <div key={group} className="space-y-3">
-                <div 
-                  className="flex items-center justify-between cursor-pointer p-3 rounded-xl hover:bg-gray-50 transition-all duration-300"
-                  onClick={() => toggleGroup(group)}
-                >
-                  <BaseHeading as="h3" className="text-lg font-bold text-gray-800 flex items-center">
-                    <span className="bg-primary/10 text-primary px-3 py-1 rounded-lg mr-3">
-                      {group}
-                    </span>
-                    <span className="text-sm text-gray-500">({groupTags.length}个标签)</span>
-                  </BaseHeading>
-                  <BaseButton
+            return (
+              <VStack key={group} gap={3} width="100%">
+                {idx > 0 && <Divider />}
+                <HStack justify="between" vAlign="center" width="100%">
+                  <HStack gap={2} vAlign="center">
+                    <Heading level={3}>{group}</Heading>
+                    <Text type="supporting" color="secondary" hasTabularNumbers>
+                      {groupTags.length} 个标签
+                    </Text>
+                  </HStack>
+                  <Button
+                    variant="ghost"
                     size="sm"
-                    className="h-10 w-10 rounded-full hover:bg-gray-100 transition-colors"
-                  >
-                    {expandedGroups[group] ? (
-                      <ChevronUp className="h-5 w-5 text-gray-600" />
-                    ) : (
-                      <ChevronDown className="h-5 w-5 text-gray-600" />
-                    )}
-                  </BaseButton>
-                </div>
-                {(expandedGroups[group] || Object.keys(expandedGroups).length === 0) && (
-                  <div className="flex flex-wrap gap-2 pl-4">
+                    label={isCollapsed ? "展开" : "收起"}
+                    endContent={
+                      isCollapsed ? (
+                        <ChevronDown className="size-3.5" />
+                      ) : (
+                        <ChevronUp className="size-3.5" />
+                      )
+                    }
+                    onClick={() => toggleGroup(group)}
+                  />
+                </HStack>
+                {!isCollapsed && (
+                  <HStack gap={2} wrap="wrap" vAlign="center">
                     {groupTags.map(({ name, id, tags_posts_links }) => (
-                      <Link 
-                        href={`/tags/${id}`} 
-                        key={id} 
-                        className="group"
-                      >
-                        <BaseTag
-                          size={getTagSize(tags_posts_links.length)}
-                          variant="solid"
-                          shadow="hover"
-                          color={getTagColor(tags_posts_links.length)}
-                        >
-                          <span className="font-medium">{name}</span>
-                          <span className="ml-2 text-sm opacity-60">({tags_posts_links.length})</span>
-                        </BaseTag>
-                      </Link>
+                      <Token
+                        key={id}
+                        size="md"
+                        label={name || "标签"}
+                        href={`/tags/${id}`}
+                        endContent={
+                          <Text
+                            type="supporting"
+                            color="secondary"
+                            hasTabularNumbers
+                          >
+                            {tags_posts_links.length}
+                          </Text>
+                        }
+                      />
                     ))}
-                  </div>
+                  </HStack>
                 )}
-              </div>
-            ))}
-        </div>
+              </VStack>
+            );
+          })}
+        </VStack>
       )}
-
-      {/* 简单模式标签 */}
-      {!searchTerm && simple && (
-        <div className="flex flex-wrap gap-3">
-          {displayTags.map(({ name, id, tags_posts_links }) => (
-            <Link 
-              href={`/tags/${id}`} 
-              key={id} 
-              className="group"
-            >
-              <BaseTag
-                size={getTagSize(tags_posts_links.length)}
-                variant="solid"
-                shadow="hover"
-                color={getTagColor(tags_posts_links.length)}
-                className="px-4 py-2 rounded-full transition-all duration-300 group-hover:scale-105 group-hover:shadow-md group-hover:bg-primary/5"
-              >
-                <Hash className="h-3 w-3 mr-1" />
-                <span className="font-medium">{name}</span>
-                <span className="ml-2 text-sm opacity-60">({tags_posts_links.length})</span>
-              </BaseTag>
-            </Link>
-          ))}
-          <Link href="/tags">
-            <BaseButtonAction 
-              color="primary"
-              className="px-5 py-2 rounded-full hover:scale-105 transition-all duration-300 shadow-sm hover:shadow"
-            >
-              更多标签
-            </BaseButtonAction>
-          </Link>
-        </div>
-      )}
-    </div>
+    </VStack>
   );
 }

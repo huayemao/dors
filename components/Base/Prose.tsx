@@ -1,50 +1,52 @@
+import { forwardRef, Ref } from "react";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { VStack } from "@astryxdesign/core/VStack";
+
 import c from "@/styles/prose.module.css";
 import LightBox from "./LightBox";
 import ParsedMdx from "./parsedMdx";
 import { cn } from "@/lib/utils";
-import { ErrorBoundary } from "next/dist/client/components/error-boundary";
 import { ClientOnly } from "../ClientOnly";
-import { forwardRef, Ref } from "react";
 import { components } from "@/lib/mdx/useComponents";
-import { BaseCard, BaseHeading } from "@glint-ui/react";
 
 const Prose = forwardRef(function P(
   {
-    content:MDXContent ,
+    content: MDXContent,
     preview = false,
     className,
     onLoadingChange,
   }: {
-    content;
+    content: any;
     preview?: boolean;
     className?: string;
     onLoadingChange?: (loading: boolean) => void;
   },
   ref: Ref<HTMLElement>
 ) {
-  // Container component for navigation items
   const Container = (props: any) => (
-    <BaseCard
+    <Card
       key={props.id}
-      className={cn("my-4 p-4 max-w-lg md:max-w-sm  break-inside-avoid", {
+      padding={4}
+      className={cn("my-4 max-w-lg md:max-w-sm break-inside-avoid", {
         "mt-0": props.i === "0",
       })}
     >
-      <BaseHeading as="h3" size="2xl">
-        {props.tags}
-      </BaseHeading>
-      {props.children}
-    </BaseCard>
+      <VStack gap={2}>
+        <Heading level={3}>{props.tags}</Heading>
+        {props.children}
+      </VStack>
+    </Card>
   );
 
   return (
     <>
       {typeof MDXContent == "string" ? (
         <ClientOnly>
-          <ParsedMdx 
-            className={className} 
-            preview={preview} 
-            content={MDXContent} 
+          <ParsedMdx
+            className={className}
+            preview={preview}
+            content={MDXContent}
             onLoadingChange={onLoadingChange}
           />
         </ClientOnly>
@@ -54,7 +56,7 @@ const Prose = forwardRef(function P(
             ref={ref}
             className={cn(
               c.content,
-              "dark:prose-invert prose lg:prose-xl py-6 overflow-hidden",
+              "prose max-w-none dark:prose-invert overflow-hidden",
               className
             )}
           >

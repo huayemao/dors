@@ -1,63 +1,89 @@
+"use client";
+
+import { useContext, useRef, useState } from "react";
+import { notFound } from "next/navigation";
+import { Card } from "@astryxdesign/core/Card";
+import { Grid } from "@astryxdesign/core/Grid";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Button } from "@astryxdesign/core/Button";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Divider } from "@astryxdesign/core/Divider";
+import { AspectRatio } from "@astryxdesign/core/AspectRatio";
+
 import { BaseAutocomplete } from "@/components/Base/Autocomplete";
-import Input from "@/components/Base/Input";
-import { detectChange } from "./detectChange";
-import { CategoriesContext } from "@/contexts/categories";
+import { CoverImage } from "@/components/CoverImage";
 import { PostContext } from "@/contexts/post";
 import { TagsContext } from "@/contexts/tags";
 import { getPost } from "@/lib/server/posts";
 import { PexelsPhoto } from "@/lib/types/PexelsPhoto";
 import { getDateForDateTimeInput } from "@/lib/utils";
-import { BaseButton, BaseInput, BaseTextarea } from "@glint-ui/react";
-import { notFound } from "next/navigation";
-import { MouseEventHandler, useContext, useRef, useState } from "react";
-import { Panel } from "@/components/Base/Panel";
-import { CoverImage } from "@/components/CoverImage";
+import { detectChange } from "./detectChange";
 
 export const dynamic = "force-dynamic";
 
-const SaveButton = ({ postId }: { postId: string }) => {
-  const [loading, setLoading] = useState(false);
-  const handleClick = async (e) => {
-    const form = (e.nativeEvent.target as HTMLElement)
-      .previousElementSibling as HTMLFormElement;
-    const hasChanged = detectChange(form);
-    if (!hasChanged) {
-      alert("没有需要提交的修改");
-      return;
-    }
-    const formData = new FormData(form);
-    formData.append("id", postId);
-    setLoading(true);
-    fetch("/api/updatePost", {
-      method: "POST",
-      body: formData,
-      headers: {
-        accept: "application/json",
-      },
-    })
-      .then((res) => {
-        if (res.status === 200) {
-          alert("修改成功");
-        }
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  };
-
+function SettingCard({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <BaseButton
-      color="primary"
-      loading={loading}
-      className="w-full"
-      onClick={handleClick}
-    >
-      保存
-    </BaseButton>
+    <Card padding={4}>
+      <VStack gap={3} width="100%">
+        <VStack gap={0.5} width="100%">
+          <Heading level={4}>{title}</Heading>
+          {description ? (
+            <Text type="supporting" color="secondary" as="p">
+              {description}
+            </Text>
+          ) : null}
+        </VStack>
+        <Divider />
+        {children}
+      </VStack>
+    </Card>
   );
-};
+}
 
-const CoverImageSetting = ({
+function submitSettingsForm(
+  form: HTMLFormElement | null,
+  postId: string,
+  setLoading: (loading: boolean) => void
+) {
+  if (!form) return;
+  const hasChanged = detectChange(form);
+  if (!hasChanged) {
+    alert("没有需要提交的修改");
+    return;
+  }
+  const formData = new FormData(form);
+  formData.append("id", postId);
+  setLoading(true);
+  fetch("/api/updatePost", {
+    method: "POST",
+    body: formData,
+    headers: {
+      accept: "application/json",
+    },
+  })
+    .then((res) => {
+      if (res.status === 200) {
+        alert("修改成功");
+      }
+    })
+    .finally(() => {
+      setLoading(false);
+    });
+}
+
+function CoverImageSetting({
   originalPhoto,
   postId,
   editTime,
@@ -68,79 +94,112 @@ const CoverImageSetting = ({
     | undefined;
   postId: string;
   editTime: string;
-}) => {
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
   const [photo, setPhoto] = useState<
     | PexelsPhoto
     | { dataURLs: { large: string }; alt?: string; src: { large: string } }
     | undefined
   >(originalPhoto);
-  const [loading, setLoading] = useState(false);
+  const [coverUrl, setCoverUrl] = useState(originalPhoto?.src?.large || "");
+  const [randomLoading, setRandomLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const handleRandomPhoto = () => {
+    const formData = new FormData();
+    formData.append("id", postId);
+    formData.append("changePhoto", "on");
+    formData.append("updated_at", editTime);
+    setRandomLoading(true);
+    fetch("/api/updatePost", {
+      method: "POST",
+      body: formData,
+      headers: {
+        accept: "application/json",
+      },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        const nextPost = data.data as Awaited<ReturnType<typeof getPost>>;
+        const nextPhoto = nextPost?.cover_image as PexelsPhoto;
+        setPhoto(nextPhoto);
+        setCoverUrl(nextPhoto?.src?.large || "");
+      })
+      .finally(() => {
+        setRandomLoading(false);
+      });
+  };
 
   return (
-    <>
-      <form>
-        {photo && (
-          <CoverImage
-            src={photo}
-            alt={photo.alt || "featured image"}
-            width={288}
-            height={162}
-            className="w-full h-auto rounded-lg object-cover"
-          />
-        )}
-        <div className="text-right mt-2">
-          <BaseButton
-            loading={loading}
-            onClick={() => {
-              const formData = new FormData();
-              formData.append("id", postId);
-              formData.append("changePhoto", "on");
-              formData.append("updated_at", editTime);
-              setLoading(true);
-              fetch("/api/updatePost", {
-                method: "POST",
-                body: formData,
-                headers: {
-                  accept: "application/json",
-                },
-              })
-                .then((res) => {
-                  return res.json();
-                })
-                .then((data) => {
-                  const post = data.data as Awaited<ReturnType<typeof getPost>>;
-                  setPhoto(post?.cover_image as PexelsPhoto);
-                })
-                .finally(() => {
-                  setLoading(false);
-                });
-            }}
-            size="sm"
-            variant="pastel"
-          >
-            随机更换图片
-          </BaseButton>
-        </div>
-        <BaseInput
-          type="url"
-          defaultValue={photo?.src?.large || ""}
-          id="cover_image_url"
-          // @ts-ignore
-          name="cover_image_url"
-        ></BaseInput>
-      </form>
-      <SaveButton postId={String(postId)}></SaveButton>
-    </>
-  );
-};
+    <VStack gap={3} width="100%">
+      <form ref={formRef} className="w-full">
+        <VStack gap={3} width="100%">
+          {photo && (
+            <VStack
+              width="100%"
+              className="overflow-hidden rounded-[var(--radius-element,8px)] border border-[var(--color-border)] bg-[var(--color-background-muted)]"
+            >
+              <AspectRatio ratio={16 / 9}>
+                <CoverImage
+                  src={coverUrl || photo}
+                  alt={photo.alt || "featured image"}
+                  width={480}
+                  height={270}
+                  className="h-full w-full object-cover"
+                />
+              </AspectRatio>
+            </VStack>
+          )}
 
-const LangSetting = ({
+          <HStack justify="end" width="100%">
+            <Button
+              size="sm"
+              variant="secondary"
+              label="随机更换图片"
+              isLoading={randomLoading}
+              isDisabled={randomLoading}
+              onClick={handleRandomPhoto}
+            />
+          </HStack>
+
+          <TextInput
+            type="url"
+            label="封面图片地址"
+            placeholder="https://..."
+            value={coverUrl}
+            onChange={(val) => setCoverUrl(val)}
+            width="100%"
+          />
+          <input
+            type="hidden"
+            id="cover_image_url"
+            name="cover_image_url"
+            value={coverUrl}
+            data-original-value={originalPhoto?.src?.large || ""}
+            readOnly
+          />
+        </VStack>
+      </form>
+
+      <Button
+        variant="primary"
+        width="100%"
+        label="保存"
+        isLoading={saving}
+        isDisabled={saving}
+        onClick={() => submitSettingsForm(formRef.current, postId, setSaving)}
+      />
+    </VStack>
+  );
+}
+
+function LangSetting({
   postId,
   currentMeta,
 }: {
   postId: string;
   currentMeta: unknown;
-}) => {
+}) {
   const existingMeta =
     currentMeta && typeof currentMeta === "object" && !Array.isArray(currentMeta)
       ? (currentMeta as Record<string, unknown>)
@@ -180,243 +239,324 @@ const LangSetting = ({
   };
 
   return (
-    <div className="space-y-3">
-      <select
-        id="post_lang"
+    <VStack gap={3} width="100%">
+      <Selector
+        label="页面语言"
+        isLabelHidden
+        width="100%"
         value={lang}
-        onChange={(e) => setLang(e.target.value)}
-        className="w-full rounded-md border border-muted-300 dark:border-muted-700 bg-white dark:bg-muted-800 px-3 py-2 text-sm text-muted-800 dark:text-muted-100"
-      >
-        <option value="">默认（中文 zh-CN）</option>
-        <option value="zh-CN">简体中文 (zh-CN)</option>
-        <option value="en">English (en)</option>
-        <option value="en-US">English - US (en-US)</option>
-        <option value="ja">日本語 (ja)</option>
-      </select>
-      <BaseButton
-        color="primary"
-        loading={loading}
-        className="w-full"
+        onChange={(val) => setLang(val ?? "")}
+        options={[
+          { value: "", label: "默认（中文 zh-CN）" },
+          { value: "zh-CN", label: "简体中文 (zh-CN)" },
+          { value: "en", label: "English (en)" },
+          { value: "en-US", label: "English - US (en-US)" },
+          { value: "ja", label: "日本語 (ja)" },
+        ]}
+      />
+      <Button
+        variant="primary"
+        width="100%"
+        label="保存"
+        isLoading={loading}
+        isDisabled={loading}
         onClick={handleSave}
-      >
-        保存
-      </BaseButton>
-    </div>
+      />
+    </VStack>
   );
-};
+}
 
-export default function Settings({ params }) {
+function TagsSetting({
+  postId,
+  initialTags,
+  allTags,
+}: {
+  postId: string;
+  initialTags: string[];
+  allTags: string[];
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [value, setValue] = useState<string[]>(initialTags);
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <VStack gap={3} width="100%">
+      <form ref={formRef} className="w-full">
+        <select
+          multiple
+          id="tags"
+          name="tags"
+          value={value}
+          onChange={() => {}}
+          data-original-value={initialTags}
+          className="hidden"
+        >
+          {value.map((e) => (
+            <option value={e} key={e}>
+              {e}
+            </option>
+          ))}
+        </select>
+        <BaseAutocomplete
+          onChange={setValue}
+          value={value}
+          items={allTags}
+          rounded="md"
+          icon="lucide:list-filter"
+          placeholder="搜索或新建标签..."
+          label="标签"
+          allowCreate
+          multiple
+        />
+      </form>
+      <Button
+        variant="primary"
+        width="100%"
+        label="保存"
+        isLoading={saving}
+        isDisabled={saving}
+        onClick={() => submitSettingsForm(formRef.current, postId, setSaving)}
+      />
+    </VStack>
+  );
+}
+
+function TimeSetting({
+  postId,
+  createdAt,
+  updatedAt,
+}: {
+  postId: string;
+  createdAt: Date | null;
+  updatedAt: Date | null;
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const lastModifiedInput = useRef<HTMLInputElement>(null);
+  const createdAtInput = useRef<HTMLInputElement>(null);
+  const [saving, setSaving] = useState(false);
+
+  const initialCreated = getDateForDateTimeInput(createdAt as Date);
+  const initialUpdated = getDateForDateTimeInput(updatedAt as Date);
+
+  const syncCreatedTime = () => {
+    if (lastModifiedInput.current && createdAtInput.current) {
+      lastModifiedInput.current.value = createdAtInput.current.value;
+    }
+  };
+
+  const useLastEditTime = () => {
+    if (lastModifiedInput.current) {
+      lastModifiedInput.current.value = initialUpdated;
+    }
+  };
+
+  return (
+    <VStack gap={3} width="100%">
+      <form ref={formRef} className="w-full">
+        <VStack gap={3} width="100%">
+          <Grid columns={{ minWidth: 160, max: 2, repeat: "fill" }} gap={3}>
+            <VStack gap={1}>
+              <Text type="label">自定义修改时间</Text>
+              <input
+                ref={lastModifiedInput}
+                type="datetime-local"
+                id="updated_at"
+                name="updated_at"
+                defaultValue=""
+                data-original-value=""
+                className="w-full rounded-[var(--radius-element,8px)] border border-[var(--color-border)] bg-[var(--color-background-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)]"
+              />
+            </VStack>
+            <VStack gap={1}>
+              <Text type="label">自定义创建时间</Text>
+              <input
+                ref={createdAtInput}
+                type="datetime-local"
+                id="created_at"
+                name="created_at"
+                defaultValue={initialCreated}
+                data-original-value={initialUpdated}
+                className="w-full rounded-[var(--radius-element,8px)] border border-[var(--color-border)] bg-[var(--color-background-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)]"
+              />
+            </VStack>
+          </Grid>
+
+          <HStack justify="between" vAlign="center" wrap="wrap" gap={2}>
+            <Text type="supporting" color="secondary">
+              快捷填入修改时间：
+            </Text>
+            <HStack gap={2} wrap="wrap">
+              <Button
+                size="sm"
+                variant="secondary"
+                label="使用上次修改时间"
+                onClick={useLastEditTime}
+              />
+              <Button
+                size="sm"
+                variant="secondary"
+                label="使用创建时间"
+                onClick={syncCreatedTime}
+              />
+            </HStack>
+          </HStack>
+        </VStack>
+      </form>
+
+      <Button
+        variant="primary"
+        width="100%"
+        label="保存"
+        isLoading={saving}
+        isDisabled={saving}
+        onClick={() => submitSettingsForm(formRef.current, postId, setSaving)}
+      />
+    </VStack>
+  );
+}
+
+function SlugSetting({
+  postId,
+  initialSlug,
+}: {
+  postId: string;
+  initialSlug: string;
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [slug, setSlug] = useState(initialSlug);
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <VStack gap={3} width="100%">
+      <form ref={formRef} className="w-full">
+        <TextInput
+          label="slug"
+          isLabelHidden
+          placeholder="例如：my-post-slug"
+          value={slug}
+          onChange={(val) => setSlug(val)}
+          width="100%"
+        />
+        <input
+          type="hidden"
+          id="slug"
+          name="slug"
+          value={slug}
+          data-original-value={initialSlug}
+          readOnly
+        />
+      </form>
+      <Button
+        variant="primary"
+        width="100%"
+        label="保存"
+        isLoading={saving}
+        isDisabled={saving}
+        onClick={() => submitSettingsForm(formRef.current, postId, setSaving)}
+      />
+    </VStack>
+  );
+}
+
+function TocSetting({
+  postId,
+  initialToc,
+}: {
+  postId: string;
+  initialToc: string;
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [toc, setToc] = useState(initialToc);
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <VStack gap={3} width="100%">
+      <form ref={formRef} className="w-full">
+        <TextInput
+          label="文章 ID（以逗号分隔）"
+          placeholder="例如：12,34,56"
+          value={toc}
+          onChange={(val) => setToc(val)}
+          width="100%"
+        />
+        <input
+          type="hidden"
+          id="toc"
+          name="toc"
+          value={toc}
+          data-original-value={initialToc}
+          readOnly
+        />
+      </form>
+      <Button
+        variant="primary"
+        width="100%"
+        label="保存"
+        isLoading={saving}
+        isDisabled={saving}
+        onClick={() => submitSettingsForm(formRef.current, postId, setSaving)}
+      />
+    </VStack>
+  );
+}
+
+export default function Settings() {
   const post = useContext(PostContext);
   const tags = useContext(TagsContext);
-  const lastModifiedInput = useRef<HTMLInputElement>(null);
-
-  const cats = useContext(CategoriesContext);
-  const categoryId = post?.posts_category_links[0]?.category_id;
-
-  const syncUpdateTime: MouseEventHandler<HTMLButtonElement> = (e) => {
-    e.preventDefault();
-    const inputEl = lastModifiedInput.current as HTMLInputElement;
-    inputEl.value = (
-      document.querySelector("#created_at") as HTMLInputElement
-    ).value;
-  };
-
-  const useLastEditTime: MouseEventHandler<HTMLButtonElement> = (e) => {
-    e.preventDefault();
-    const inputEl = lastModifiedInput.current as HTMLInputElement;
-    inputEl.value = getDateForDateTimeInput(post?.updated_at as Date);
-  };
 
   if (!post) {
     return notFound();
   }
 
-  console.log(post.posts);
-  console.log(post.posts?.map((e) => e.id).join(",") || "");
+  const initialTags = post.tags.map((e) => String(e?.name)).sort();
+  const initialToc = post.posts?.map((e) => e.id).join(",") || "";
+
   return (
-    <div className="flex flex-col md:grid md:grid-cols-2 gap-4 max-w-5xl mx-auto">
-      <Panel title="封面图片" description="可更换为随机图片或自定义图片">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full items-stretch">
+      <SettingCard
+        title="封面图片"
+        description="可更换为随机图片或自定义图片地址"
+      >
         <CoverImageSetting
           originalPhoto={post.cover_image as PexelsPhoto}
           postId={String(post.id)}
           editTime={getDateForDateTimeInput(post?.updated_at as Date)}
         />
-      </Panel>
-      <Panel title="标签" description="文章可有多个标签">
-        <form className="mb-3">
-          <Tags></Tags>
-        </form>
-        <SaveButton postId={String(post.id)}></SaveButton>
-      </Panel>
-      <Panel
+      </SettingCard>
+
+      <SettingCard title="标签" description="文章可有多个标签">
+        <TagsSetting
+          postId={String(post.id)}
+          initialTags={initialTags}
+          allTags={tags.map((e) => e.name as string)}
+        />
+      </SettingCard>
+
+      <SettingCard
+        title="创建 & 修改时间"
         description="修改文章任意属性将默认更新修改时间，可选择自定义修改时间"
-        title="创建&修改时间"
       >
-        <form>
-          <div className="grid md:grid-cols-2 gap-4">
-            <div>
-              <Input
-                ref={lastModifiedInput}
-                type="datetime-local"
-                label="自定义修改时间"
-                id={"updated_at"}
-                name="updated_at"
-                // 不传修改为当前时间
-                defaultValue={""}
-                data-original-value={""}
-              />
-            </div>
-            <div>
-              <Input
-                type="datetime-local"
-                label="自定义创建时间"
-                id={"created_at"}
-                name="created_at"
-                defaultValue={getDateForDateTimeInput(post?.created_at as Date)}
-                data-original-value={getDateForDateTimeInput(
-                  post?.updated_at as Date
-                )}
-              />
-            </div>
-          </div>
-          <div className="flex my-3">
-            <div className="mr-auto nui-paragraph nui-paragraph-xs text-muted-400">
-              快捷自定义修改时间：
-            </div>
-            <div className="flex flex-col gap-2">
-              <BaseButton onClick={useLastEditTime} size="sm" variant="pastel">
-                使用上次修改时间
-              </BaseButton>
-              <BaseButton onClick={syncUpdateTime} size="sm" variant="pastel">
-                使用创建时间
-              </BaseButton>
-            </div>
-          </div>
-        </form>
-        <SaveButton postId={String(post.id)}></SaveButton>
-      </Panel>
-      <Panel title="slug">
-        <form>
-          <div>
-            <Input
-              type="text"
-              label="slug"
-              id={"slug"}
-              name="slug"
-              // 不传修改为当前时间
-              defaultValue={post.slug || ""}
-              data-original-value={post.slug || ""}
-            />
-          </div>
-        </form>
-        <SaveButton postId={String(post.id)}></SaveButton>
-      </Panel>
-      <Panel title="目录" description="选择要包含在目录中的文章">
-        <form className="mb-3">
-          <div>
-            <Input
-              label="文章 id，以逗号分隔"
-              id={"toc"}
-              name="toc"
-              defaultValue={post.posts?.map((e) => e.id).join(",") || ""}
-              data-original-value={post.posts?.map((e) => e.id).join(",") || ""}
-            />
-          </div>
-        </form>
-        <SaveButton postId={String(post.id)}></SaveButton>
-      </Panel>
-      <Panel
+        <TimeSetting
+          postId={String(post.id)}
+          createdAt={post.created_at as Date | null}
+          updatedAt={post.updated_at as Date | null}
+        />
+      </SettingCard>
+
+      <SettingCard title="Slug" description="自定义文章 URL 别名">
+        <SlugSetting postId={String(post.id)} initialSlug={post.slug || ""} />
+      </SettingCard>
+
+      <SettingCard title="知识库目录" description="选择要包含在目录中的文章 ID">
+        <TocSetting postId={String(post.id)} initialToc={initialToc} />
+      </SettingCard>
+
+      <SettingCard
         title="页面语言"
         description="为该文章单独配置语言（如 en、zh-CN），页面文案与 meta 标签将采用对应语言"
       >
         <LangSetting postId={String(post.id)} currentMeta={post.meta} />
-      </Panel>
+      </SettingCard>
     </div>
   );
-
-  function Tags() {
-    const [value, setValue] = useState<string[]>(
-      post!.tags.map((e) => String(e?.name)).sort()
-    );
-
-    return (
-      <>
-        <select
-          multiple
-          id="tags"
-          name="tags"
-          defaultValue={value}
-          data-original-value={post!.tags.map((e) => String(e?.name)).sort()}
-          className="hidden"
-        >
-          {value.map((e) => {
-            return (
-              <option value={e} key={e} selected>
-                {e}
-              </option>
-            );
-          })}
-        </select>
-        <BaseAutocomplete
-          onChange={setValue}
-          value={value}
-          items={tags.map((e) => e.name as string)}
-          rounded="md"
-          icon="lucide:list-filter"
-          placeholder="搜索..."
-          label="标签"
-          allowCreate
-          multiple
-        />
-      </>
-    );
-  }
-
-  function TOC() {
-    const [value, setValue] = useState<string[]>(
-      ((post!.toc as { id: number; title: string }[]) || [])
-        ?.map((e) => String(e?.id))
-        .sort() || []
-    );
-
-    return (
-      <>
-        <select
-          multiple
-          id="toc"
-          name="toc"
-          defaultValue={value}
-          data-original-value={
-            ((post!.toc as { id: number; title: string }[]) || [])
-              ?.map((e) => String(e?.id))
-              .sort() || []
-          }
-          className="hidden"
-        >
-          {value.map((e) => {
-            return (
-              <option value={e} key={e} selected>
-                {e}
-              </option>
-            );
-          })}
-        </select>
-        <BaseAutocomplete
-          onChange={setValue}
-          value={value}
-          items={
-            ((post!.toc as { id: number; title: string }[]) || [])?.map(
-              (e) => e.title as string
-            ) || []
-          }
-          rounded="md"
-          icon="lucide:list-filter"
-          placeholder="搜索..."
-          label="目录"
-          allowCreate
-          multiple
-        />
-      </>
-    );
-  }
 }

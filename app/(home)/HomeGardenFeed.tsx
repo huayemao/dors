@@ -124,7 +124,7 @@ export function CategoryShowcaseCard({
  * Uniform 1-line title + 1-line excerpt (with guaranteed CSS ellipsis),
  * fixed bottom row combining category/date + up to 2 compact tags (falls back cleanly when untagged).
  */
-function ArticleLibraryCard({ post }: { post: GardenFeedPost }) {
+export function ArticleLibraryCard({ post }: { post: GardenFeedPost }) {
   const shortDate = post.dateLabel.replace(/^(创建于 |更新于 )/, "");
 
   return (

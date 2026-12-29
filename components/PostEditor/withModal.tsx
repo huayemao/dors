@@ -1,24 +1,47 @@
+"use client";
+
+import { useEffect, useState, type FC, type JSX } from "react";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { VStack } from "@astryxdesign/core/VStack";
 import { useCloseModal } from "@/lib/client/hooks/useCloseModal";
-import { FC, useState, useEffect, type JSX } from "react";
-import { Modal } from "../Base/Modal";
 
-export function withModal<Props>(
-    Comp: FC<Props>,
-    title: string) {
-    return function ModalWrapped(props: JSX.IntrinsicAttributes & Props) {
-        const [modalOpen, setModalOpen] = useState(false);
-        const close = useCloseModal();
-        useEffect(() => {
-            setModalOpen(true);
-            return () => {
-                setModalOpen(false);
-            };
-        }, []);
+export function withModal<Props>(Comp: FC<Props>, title: string) {
+  return function ModalWrapped(props: JSX.IntrinsicAttributes & Props) {
+    const [modalOpen, setModalOpen] = useState(false);
+    const close = useCloseModal();
 
-        return (
-            <Modal title={title} open={modalOpen} onClose={close}>
-                <Comp {...props} />
-            </Modal>
-        );
+    useEffect(() => {
+      setModalOpen(true);
+      return () => {
+        setModalOpen(false);
+      };
+    }, []);
+
+    const handleOpenChange = (open: boolean) => {
+      if (!open) {
+        setModalOpen(false);
+        close();
+      }
     };
+
+    return (
+      <Dialog
+        isOpen={modalOpen}
+        onOpenChange={handleOpenChange}
+        width={920}
+        maxHeight="85dvh"
+        padding={5}
+        purpose="form"
+      >
+        <VStack gap={4} width="100%">
+          <DialogHeader
+            title={title}
+            hasDivider
+            onOpenChange={handleOpenChange}
+          />
+          <Comp {...props} />
+        </VStack>
+      </Dialog>
+    );
+  };
 }

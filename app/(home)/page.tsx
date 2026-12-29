@@ -353,9 +353,9 @@ export default async function Home({
                             </VStack>
                           </NextLink>
 
-                          <VStack gap={2} padding={4} width="100%">
+                          <VStack gap={2} paddingBlock={3} paddingInline={2} width="100%">
                             {chapters.length > 0 ? (
-                              <List density="compact" edge="flush">
+                              <List density="compact" edge="padded">
                                 {chapters.slice(0, 3).map((chapter) => (
                                   <ListItem
                                     key={chapter.id}

@@ -1,81 +1,149 @@
 "use client";
 
-import { useTocObserver } from "@/lib/client/hooks/useTocObserver";
-import { cn } from "@/lib/utils";
-import React, { Fragment } from "react";
-import type { Toc, TocEntry } from '@stefanprobst/rehype-extract-toc';
+import { useCallback, useMemo, useState } from "react";
+import { Outline, type OutlineItem } from "@astryxdesign/core/Outline";
+import { Selector } from "@astryxdesign/core/Selector";
+import { VStack } from "@astryxdesign/core/VStack";
+import type { Toc, TocEntry } from "@stefanprobst/rehype-extract-toc";
+
+function cleanHeadingLabel(raw: string): string {
+  return raw
+    .replace(/<[^>]+>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .trim();
+}
+
+export function flattenTocToOutline(entries?: Toc | null): OutlineItem[] {
+  if (!entries || entries.length === 0) {
+    return [];
+  }
+
+  const result: OutlineItem[] = [];
+
+  const walk = (nodes: TocEntry[]) => {
+    for (const node of nodes) {
+      const label = cleanHeadingLabel(node.value || "");
+      if (node.id && label) {
+        result.push({
+          id: node.id,
+          label,
+          level: Math.max(1, node.depth || 2),
+        });
+      }
+      if (node.children && node.children.length > 0) {
+        walk(node.children);
+      }
+    }
+  };
+
+  walk(entries);
+  return result;
+}
 
 type TOCProps = {
-  toc: Toc;
+  toc?: Toc | null;
+  items?: OutlineItem[];
+  label?: string;
+  offset?: number;
+  onActiveIdChange?: (id: string) => void;
+  onNavigateStart?: (id: string) => void;
 };
 
-export default function TOC({ toc }: TOCProps) {
-  const currentViewedTocItem = useTocObserver(toc);
+export default function TOC({
+  toc,
+  items,
+  label = "文章大纲",
+  offset = 88,
+  onActiveIdChange,
+  onNavigateStart,
+}: TOCProps) {
+  const outlineItems = useMemo(
+    () => items ?? flattenTocToOutline(toc),
+    [items, toc]
+  );
 
-  // 递归渲染 TOC 项目
-  const renderTocItems = React.useCallback((items: TocEntry[], parentLevel: number = 0) => {
-    return items.map((item, i) => {
-      const { id, value, depth, children } = item;
-
-      return (
-        <Fragment key={id}>
-          <TOCItem
-            id={id || value + i}
-            text={value}
-            level={depth}
-            currentViewedTocItem={currentViewedTocItem}
-          />
-          {children && children.length > 0 && (
-            <ul className="">
-              {renderTocItems(children, depth)}
-            </ul>
-          )}
-        </Fragment>
-      );
-    });
-  }, [currentViewedTocItem]);
+  if (outlineItems.length === 0) {
+    return null;
+  }
 
   return (
-      <ul
-        className="max-h-[65vh] md:max-h-[calc(100vh_-_168px)] overflow-y-auto"
-        style={{ scrollbarWidth: "thin" }}
-      >
-        {renderTocItems(toc)}
-      </ul>
+    <Outline
+      items={outlineItems}
+      label={label}
+      density="compact"
+      offset={offset}
+      onActiveIdChange={onActiveIdChange}
+      onNavigateStart={onNavigateStart}
+    />
   );
 }
 
-const TOCItem = React.memo(function TOCItem({
-  id,
-  text,
-  currentViewedTocItem,
-  level,
-}: { id: string; text: string; currentViewedTocItem: string; level: number }) {
-  const href = `#${id}`;
-  const isActive = currentViewedTocItem === id;
+export function MobileOutlineSelector({
+  toc,
+  items,
+  label = "文章大纲",
+  placeholder = "跳转至章节…",
+}: {
+  toc?: Toc | null;
+  items?: OutlineItem[];
+  label?: string;
+  placeholder?: string;
+}) {
+  const outlineItems = useMemo(
+    () => items ?? flattenTocToOutline(toc),
+    [items, toc]
+  );
+
+  const [selectedId, setSelectedId] = useState<string | undefined>(
+    outlineItems[0]?.id
+  );
+
+  const options = useMemo(
+    () =>
+      outlineItems.map((item) => {
+        const indent = item.level > 2 ? `${"· ".repeat(item.level - 2)}` : "";
+        return {
+          value: item.id,
+          label: `${indent}${item.label}`,
+        };
+      }),
+    [outlineItems]
+  );
+
+  const handleSelect = useCallback((id: string | null) => {
+    if (!id) return;
+    setSelectedId(id);
+    const target = document.getElementById(id);
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      window.history.pushState(null, "", `#${id}`);
+    }
+  }, []);
+
+  if (outlineItems.length === 0) {
+    return null;
+  }
 
   return (
-    <li
-      className={cn(
-        "border-l-2 rounded-sm",
-        "border-slate-200 dark:border-slate-700",
-        {
-          "bg-primary-100/60 border-primary-500 dark:bg-primary-400/10 dark:border-primary-400": isActive,
-        }
-      )}
+    <VStack
+      width="100%"
+      paddingBlock={2}
+      className="lg:hidden print:hidden sticky top-[var(--appshell-header-height,56px)] z-10 bg-[var(--color-background-page)] border-b border-[var(--color-border)]"
     >
-      <a
-        style={{ textIndent: (level - 2) + "em" }}
-        className={cn(
-          "w-full py-1 px-4 inline-block text-slate-900 dark:text-slate-200",
-          {
-            "text-primary-900 dark:text-slate-50 font-semibold": isActive,
-          }
-        )}
-        aria-current={isActive || undefined}
-        href={href}
-        dangerouslySetInnerHTML={{ __html: text }}
+      <Selector
+        label={label}
+        isLabelHidden
+        placeholder={placeholder}
+        options={options}
+        value={selectedId}
+        onChange={handleSelect}
+        size="sm"
+        width="100%"
       />
-    </li>
+    </VStack>
   );
-});
+}

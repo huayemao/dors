@@ -1,20 +1,27 @@
-import { getPost, getRecentPosts, getRelatedPosts, } from "@/lib/server/posts";
-import { cn, getDateString } from "@/lib/utils";
-import huayemao from "@/public/img/huayemao.svg";
-import { BackButton } from "./BackButton";
-import { ClientOnly } from "../ClientOnly";
+import { BookOpen } from "lucide-react";
+import { Section } from "@astryxdesign/core/Section";
+import { Center } from "@astryxdesign/core/Center";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Divider } from "@astryxdesign/core/Divider";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { Icon } from "@astryxdesign/core/Icon";
+
+import { getPost, getRelatedPosts } from "@/lib/server/posts";
+import { getBooksByPostId } from "@/lib/server/service/book";
+import { getDateString } from "@/lib/utils";
+import parseMDX from "@/lib/mdx/parseMDX";
+import { getPostLang, getPostStrings } from "@/lib/isomorphic/postLocale";
+
 import PostHead from "../PostHead";
+import Prose from "../Base/Prose";
 import Aside from "./SideTabs";
 import RelatedContent from "./RelatedContent";
-import parseMDX from "@/lib/mdx/parseMDX";
-import Prose from "../Base/Prose";
-import { ActionButton } from "./ActionButton";
-import Link from "next/link";
-import { getBooksByPostId } from "@/lib/server/service/book";
-import TOC from "./toc";
-import { BookTile } from "../Tiles/BookTile";
+import { MobileOutlineSelector } from "./toc";
 import { PostLangSync } from "./PostLangSync";
-import { getPostLang, getPostStrings } from "@/lib/isomorphic/postLocale";
 
 type Props = {
   data: Awaited<ReturnType<typeof getPost>>;
@@ -22,119 +29,242 @@ type Props = {
   books?: Awaited<ReturnType<typeof getBooksByPostId>>;
 };
 
-export default async function Post({ data: post, relatedPosts: posts, books }: Props) {
+type BookChapterItem = {
+  id: number;
+  title?: string | null;
+  updated_at?: Date | string | null;
+};
+
+export default async function Post({
+  data: post,
+  relatedPosts: posts,
+  books,
+}: Props) {
   if (!post) {
     return null;
   }
 
   const { content, toc } = await parseMDX(post);
 
-  /* @ts-ignore */
-  const url = post.cover_image?.src?.large || '/img/covers/cover-1.svg';
-  /* @ts-ignore */
-  const blurDataURL = post.cover_image?.dataURLs?.blur;
+  const url = (post.cover_image as any)?.src?.large || undefined;
+  const blurDataURL = (post.cover_image as any)?.dataURLs?.blur;
 
   const excerpt = post.excerpt;
   const lang = getPostLang(post.meta);
   const strings = getPostStrings(lang);
 
+  const isBookWithChapters =
+    post.type === "book" && Array.isArray(post.posts) && post.posts.length > 0;
+  const hasParentBooks = Boolean(books && books.length > 0);
+
+  const bookChapters: BookChapterItem[] = isBookWithChapters
+    ? (post.posts as BookChapterItem[])
+    : [];
+
   return (
-    <div lang={lang}>
+    <Section variant="transparent" paddingBlock={8} paddingInline={6}>
       <PostLangSync lang={lang} />
-      <PostHead
-        post={{ ...post, excerpt }}
-        avatar={{ alt: strings.authorName, src: huayemao }}
-        url={url}
-        blurDataURL={blurDataURL}
-      />
-      <section className="w-full py-12 px-4 bg-white dark:bg-muted-900">
-        <div
-          className={cn("w-full max-w-6xl mx-auto")}
+      <Center axis="horizontal">
+        <HStack
+          width="100%"
+          maxWidth={1320}
+          gap={10}
+          vAlign="start"
+          justify="center"
+          className="print:block"
         >
-          <div className="w-full flex flex-col lg:flex-row gap-y-8">
-            <div
-              className={cn(
-                "w-full md:w-2/3 lg:w-3/4   md:mx-auto md:print:w-full",
-
-              )}
+          {/* Left slot: Book Chapter Directory on book pages, parent Books links on chapter pages, empty symmetric spacer on xl+ otherwise */}
+          {isBookWithChapters ? (
+            <VStack
+              as="aside"
+              width={232}
+              gap={5}
+              className="hidden lg:flex shrink-0 sticky top-[calc(var(--appshell-header-height,64px)+24px)] self-start max-h-[calc(100dvh-var(--appshell-header-height,64px)-48px)] overflow-y-auto print:hidden"
             >
-              <div className="w-full md:px-10 text-xl text-muted-800 leading-normal">
-                <div className="flex justify-between w-full mb-5 print:hidden">
-                  <BackButton>{strings.back}</BackButton>
-                  <ActionButton post={post} posts={posts} toc={toc}/>
-                </div>
+              <VStack gap={3} width="100%">
+                <HStack
+                  justify="between"
+                  vAlign="center"
+                  gap={2}
+                  width="100%"
+                >
+                  <Text type="label" color="secondary">
+                    {strings.bookToc}
+                  </Text>
+                  <Text
+                    type="supporting"
+                    color="secondary"
+                    hasTabularNumbers
+                  >
+                    {strings.totalPosts(bookChapters.length)}
+                  </Text>
+                </HStack>
 
-                {/* 渲染 book 信息 */}
-                {books && books.length > 0 && (
-                  <div className="mb-8 p-5 bg-gradient-to-br from-muted-50 to-muted-100 dark:from-muted-800 dark:to-muted-900 rounded-xl border border-muted-200 dark:border-muted-700 shadow-sm">
-                    <div className="flex items-center gap-2.5 text-muted-600 dark:text-muted-400 mb-4">
-                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                        <path d="M14.707 2.293a1 1 0 010 1.414l-10 10a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L4 10.586l8.293-8.293a1 1 0 011.414 0z" fillRule="evenodd" clipRule="evenodd"></path>
-                      </svg>
-                      <span className="text-sm font-medium">{strings.inBooks}</span>
-                    </div>
-                    <div className="space-y-3">
-                      {books.map((book) => (
-                        <BookTile 
-                          id={book.id} 
-                          posts={[]} 
-                          title={book.title} 
-                          coverImage={book.cover_image} 
-                          key={book.id}  
-                          tags={book.tags} 
-                          type="mini" 
-                          excerpt={book.excerpt}
-                          rounded
+                <List density="compact" edge="padded">
+                  {bookChapters.map((item) => (
+                    <ListItem
+                      key={item.id}
+                      label={item.title || "未命名章节"}
+                      href={`/posts/${item.id}`}
+                      isSelected={item.id === post.id}
+                    />
+                  ))}
+                </List>
+              </VStack>
+            </VStack>
+          ) : hasParentBooks && books ? (
+            <VStack
+              as="aside"
+              width={232}
+              gap={3}
+              className="hidden lg:flex shrink-0 sticky top-[calc(var(--appshell-header-height,64px)+24px)] self-start print:hidden"
+            >
+              <Text type="label" color="secondary" display="block">
+                {strings.inBooks}
+              </Text>
+              <List density="compact" hasDividers edge="padded">
+                {books.map((book) => (
+                  <ListItem
+                    key={book.id}
+                    href={`/posts/${book.id}`}
+                    label={book.title || "未命名知识库"}
+                    startContent={
+                      <BookOpen className="size-4 shrink-0 text-[var(--color-text-secondary)]" />
+                    }
+                    endContent={
+                      <Icon
+                        icon="chevronRight"
+                        size="sm"
+                        color="secondary"
+                      />
+                    }
+                  />
+                ))}
+              </List>
+            </VStack>
+          ) : (
+            <VStack
+              width={232}
+              className="hidden xl:flex shrink-0 print:hidden"
+            />
+          )}
+
+          {/* Main Reading Column */}
+          <VStack
+            as="article"
+            width="100%"
+            maxWidth={760}
+            gap={8}
+            className="min-w-0 flex-1 print:max-w-full print:w-full"
+          >
+            <PostHead
+              post={{ ...post, excerpt }}
+              url={url}
+              blurDataURL={blurDataURL}
+              strings={strings}
+              books={books}
+              relatedPosts={posts}
+              toc={toc}
+            />
+
+            {/* Sticky Mobile "On this page" Selector */}
+            <MobileOutlineSelector
+              toc={toc}
+              label={strings.outline}
+              placeholder={strings.outlineJump}
+            />
+
+            {/* Mobile-only Parent Books Membership */}
+            {hasParentBooks && books ? (
+              <VStack className="lg:hidden print:hidden" width="100%" gap={1.5}>
+                <Text type="supporting" color="secondary" display="block">
+                  {strings.inBooks}
+                </Text>
+                <Card padding={1} className="w-full">
+                  <List density="compact" hasDividers edge="padded">
+                    {books.map((book) => (
+                      <ListItem
+                        key={book.id}
+                        href={`/posts/${book.id}`}
+                        label={book.title || "未命名知识库"}
+                        startContent={
+                          <BookOpen className="size-4 shrink-0 text-[var(--color-text-secondary)]" />
+                        }
+                        endContent={
+                          <Icon
+                            icon="chevronRight"
+                            size="sm"
+                            color="secondary"
+                          />
+                        }
+                      />
+                    ))}
+                  </List>
+                </Card>
+              </VStack>
+            ) : null}
+
+            {/* Mobile-only Book Chapter Directory */}
+            {isBookWithChapters ? (
+              <VStack className="lg:hidden" width="100%">
+                <Card padding={4}>
+                  <VStack gap={3} width="100%">
+                    <HStack
+                      justify="between"
+                      vAlign="center"
+                      gap={2}
+                      width="100%"
+                    >
+                      <Heading level={2} type="display-3">
+                        {strings.bookToc}
+                      </Heading>
+                      <Text
+                        type="supporting"
+                        color="secondary"
+                        hasTabularNumbers
+                      >
+                        {strings.totalPosts(bookChapters.length)}
+                      </Text>
+                    </HStack>
+
+                    <Divider />
+
+                    <List density="compact" hasDividers edge="padded">
+                      {bookChapters.map((item) => (
+                        <ListItem
+                          key={item.id}
+                          label={item.title || "未命名章节"}
+                          href={`/posts/${item.id}`}
+                          endContent={
+                            item.updated_at ? (
+                              <Text
+                                type="supporting"
+                                color="secondary"
+                                hasTabularNumbers
+                              >
+                                {getDateString(item.updated_at)}
+                              </Text>
+                            ) : undefined
+                          }
                         />
                       ))}
-                    </div>
-                  </div>
-                )}
+                    </List>
+                  </VStack>
+                </Card>
+              </VStack>
+            ) : null}
 
-                {/* 渲染知识库目录 */}
-                {post.type === "book" && post.posts && post.posts.length > 0 && (
-                  <div className="mb-10 p-5 md:p-6 bg-white dark:bg-muted-800 rounded-2xl border border-muted-200 dark:border-muted-700">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="font-heading text-lg font-medium text-muted-800 dark:text-white leading-6">
-                        {strings.bookToc}
-                      </h3>
-                      <span className="text-xs text-muted-400">
-                        {strings.totalPosts(post.posts.length)}
-                      </span>
-                    </div>
-                    <ul className="w-full space-y-2.5">
-                      {post.posts.map((item: any) => (
-                        <li key={item.id}>
-                          <Link
-                            href={"/posts/" + item.id}
-                            className="group flex items-center justify-between gap-2"
-                          >
-                            <span className="text-sm text-muted-600 dark:text-muted-400 group-hover:text-primary-600 dark:group-hover:text-primary-400 truncate flex-1 transition-colors">
-                              {item.title}
-                            </span>
-                            <span className="text-xs text-muted-400 whitespace-nowrap">
-                              {item.updated_at ? getDateString(item.updated_at) : ""}
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+            {/* MDX Article Body */}
+            <Prose className="font-LXGW_WenKai" content={content} />
 
-                <Prose className="font-LXGW_WenKai" content={content} />
-                {/* 移动端相关内容 */}
-                <div className="md:hidden mt-10">
-                  <RelatedContent posts={posts} title={strings.relatedContent} />
-                </div>
-              </div>
-            </div>
-            <div className="w-full md:w-1/3 lg:w-1/4   ptablet:mx-auto print:hidden">
-              <Aside post={post} posts={posts} toc={toc}></Aside>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
+            {/* Related Articles Grid (no cover images) */}
+            <RelatedContent posts={posts} title={strings.relatedContent} />
+          </VStack>
+
+          {/* Desktop Sticky Right Rail: Live Outline + Quick Actions */}
+          <Aside post={post} posts={posts} toc={toc} />
+        </HStack>
+      </Center>
+    </Section>
   );
 }

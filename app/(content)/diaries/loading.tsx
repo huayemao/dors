@@ -1,76 +1,69 @@
+import { Section } from "@astryxdesign/core/Section";
+import { Center } from "@astryxdesign/core/Center";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { SITE_META } from "@/constants";
-import { BaseCard, BasePlaceload } from "@glint-ui/react";
 
 export default function DiariesLoading() {
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* Mobile month selector loading */}
-      <div className="lg:hidden mb-8">
-        <BaseCard rounded="md">
-          <div className="p-4">
-            <h2 className="text-lg font-semibold mb-4">月份</h2>
-            <div className="flex flex-wrap gap-2">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="w-20 h-8">
-                  <BasePlaceload className="h-full rounded-full" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </BaseCard>
-      </div>
+    <Section variant="transparent" paddingBlock={10} paddingInline={6}>
+      <Center axis="horizontal">
+        <VStack width="100%" maxWidth={1280} gap={8}>
+          {/* Mobile month selector loading */}
+          <VStack className="lg:hidden" width="100%">
+            <Card padding={4}>
+              <VStack gap={3}>
+                <Heading level={2}>月份</Heading>
+                <HStack gap={2} wrap="wrap">
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <Skeleton key={i} width={76} height={30} radius="rounded" index={i} />
+                  ))}
+                </HStack>
+              </VStack>
+            </Card>
+          </VStack>
 
-      <div className="lg:grid lg:grid-cols-2 gap-12">
-        {/* Desktop month selector loading */}
-        <div className="hidden lg:block lg:col-span-1">
-          <div className="sticky top-24">
-            <div className="space-y-4">
-              <h1 className="text-3xl font-semibold mb-2">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start w-full">
+            {/* Desktop month selector loading */}
+            <VStack gap={4} className="hidden lg:flex sticky top-24">
+              <Heading level={1} type="display-3">
                 {SITE_META.author.name}的日记归档
-              </h1>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
+              </Heading>
+              <Text type="supporting" color="secondary" as="p">
                 这里记录了每个月的点滴生活，点击月份可以快速跳转到对应的日记集合。
-              </p>
-              <div className="space-y-3">
-                {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <div key={i} className="h-6">
-                    <BasePlaceload className="h-full w-3/4" />
-                  </div>
+              </Text>
+              <VStack gap={3} width="100%">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <Skeleton key={i} width="72%" height={20} radius={2} index={i} />
                 ))}
-              </div>
-            </div>
-          </div>
-        </div>
+              </VStack>
+            </VStack>
 
-        {/* Diary list loading */}
-        <div className="lg:col-span-1 max-w-3xl">
-          <div className="mb-12">
-            <div className="h-8 w-48 mb-6">
-              <BasePlaceload className="h-full" />
-            </div>
-            <div className="space-y-4 md:space-y-6">
-              {[1, 2, 3].map((i) => (
-                <BaseCard key={i} rounded="md" className="p-4">
-                  <div className="h-6 w-32 mb-4">
-                    <BasePlaceload className="h-full" />
-                  </div>
-                  <div className="space-y-2">
-                    <div className="h-4 w-full">
-                      <BasePlaceload className="h-full" />
-                    </div>
-                    <div className="h-4 w-5/6">
-                      <BasePlaceload className="h-full" />
-                    </div>
-                    <div className="h-4 w-4/6">
-                      <BasePlaceload className="h-full" />
-                    </div>
-                  </div>
-                </BaseCard>
-              ))}
-            </div>
+            {/* Diary list loading */}
+            <VStack gap={6} width="100%" maxWidth={720}>
+              <Skeleton width={180} height={30} radius={2} index={0} />
+              <VStack gap={4} width="100%">
+                {[0, 1, 2].map((i) => (
+                  <Card key={i} padding={5} className="w-full">
+                    <VStack gap={3} width="100%">
+                      <Skeleton width={140} height={22} radius={2} index={i} />
+                      <VStack gap={2} width="100%">
+                        <Skeleton width="100%" height={16} radius={1} index={i} />
+                        <Skeleton width="84%" height={16} radius={1} index={i + 1} />
+                        <Skeleton width="68%" height={16} radius={1} index={i + 2} />
+                      </VStack>
+                    </VStack>
+                  </Card>
+                ))}
+              </VStack>
+            </VStack>
           </div>
-        </div>
-      </div>
-    </div>
+        </VStack>
+      </Center>
+    </Section>
   );
 }
