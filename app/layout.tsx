@@ -50,8 +50,13 @@ export default async function RootLayout({
 }) {
   return (
     <ShurikenUIProvider>
-      <html lang="zh-CN">
+      <html lang="zh-CN" suppressHydrationWarning>
         <head>
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `(function(){try{var m=localStorage.getItem('dors-theme-mode');var d=m==='dark'||(m!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}})();`,
+            }}
+          />
           <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />
           <style>
             <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/satouriko/LxgwWenKai_Webfonts@v1.101/dist/LXGWWenKai-Regular.css" />

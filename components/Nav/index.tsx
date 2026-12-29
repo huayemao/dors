@@ -12,7 +12,7 @@ import { HStack } from "@astryxdesign/core/HStack";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Icon } from "@astryxdesign/core/Icon";
 import { List, ListItem } from "@astryxdesign/core/List";
-import { useColorMode } from "@glint-ui/react";
+import { useThemeMode } from "@/components/AstryxProvider";
 import { Moon, Sun } from "lucide-react";
 import { DorsBrandMark } from "./Logo";
 import { SearchPanel } from "./SearchPanel";
@@ -78,7 +78,7 @@ export const Nav = ({
   const pathname = usePathname();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const { colorMode, toggle } = useColorMode();
+  const { mode, toggleMode } = useThemeMode();
 
   useEffect(() => {
     setMounted(true);
@@ -95,7 +95,7 @@ export const Nav = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const isDark = mounted && String(colorMode?.value) === "dark";
+  const isDark = mounted && mode === "dark";
   const themeLabel = isDark ? "切换到浅色模式" : "切换到深色模式";
 
   void resourceItems;
@@ -135,7 +135,7 @@ export const Nav = ({
               variant="ghost"
               size="sm"
               icon={<Icon icon={isDark ? Sun : Moon} />}
-              onClick={() => toggle()}
+              onClick={() => toggleMode()}
             />
           </HStack>
         }

@@ -8,7 +8,9 @@ import GridItems from "@/app/(content)/navigation/GridItems";
 export default async function Page({ params }) {
   const res = await getNavContent();
 
-  const content = res ? parsedNavigationPage(JSON.parse(res.post!.content!)) : "";
+  const content = res?.post?.content
+    ? await parsedNavigationPage(JSON.parse(res.post.content))
+    : "";
   return (
     <Container title={'导航'}>
        <GridItems content={content}></GridItems>

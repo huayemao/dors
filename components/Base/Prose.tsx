@@ -28,7 +28,7 @@ const Prose = forwardRef(function P(
     <Card
       key={props.id}
       padding={4}
-      className={cn("my-4 max-w-lg md:max-w-sm break-inside-avoid", {
+      className={cn("w-full break-inside-avoid", {
         "mt-0": props.i === "0",
       })}
     >

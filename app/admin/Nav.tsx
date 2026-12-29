@@ -13,7 +13,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Icon } from "@astryxdesign/core/Icon";
 import { HStack } from "@astryxdesign/core/HStack";
-import { useColorMode } from "@glint-ui/react";
+import { useThemeMode } from "@/components/AstryxProvider";
 import {
   FileText,
   Folder,
@@ -79,13 +79,13 @@ export const AdminMenu = () => {
 
 export const Nav = ({ children }: { children: React.ReactNode }) => {
   const [mounted, setMounted] = useState(false);
-  const { colorMode, toggle } = useColorMode();
+  const { mode, toggleMode } = useThemeMode();
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const isDark = mounted && String(colorMode?.value) === "dark";
+  const isDark = mounted && mode === "dark";
   const themeLabel = isDark ? "切换到浅色模式" : "切换到深色模式";
 
   return (
@@ -129,7 +129,7 @@ export const Nav = ({ children }: { children: React.ReactNode }) => {
                 variant="ghost"
                 size="sm"
                 icon={<Icon icon={isDark ? Sun : Moon} />}
-                onClick={() => toggle()}
+                onClick={() => toggleMode()}
               />
             </HStack>
           }

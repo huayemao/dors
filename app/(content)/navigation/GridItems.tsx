@@ -1,25 +1,12 @@
 "use client";
+
 import Prose from "@/components/Base/Prose";
-import useMagicGrid from "./MagicGrid";
-import { useRef } from "react";
 
-export default function GridItems({ content }: { content }) {
-  
-  const containerRef = useRef<HTMLElement>(null);
-  
-  useMagicGrid(containerRef);
-
+export default function GridItems({ content }: { content: string }) {
   return (
-    <div className="p-4" style={{ 
-      transform: 'none',
-      transition: 'none',
-      willChange: 'opacity'
-    }}>
-      <Prose
-        className="min-w-96 lg:min-w-[75vw] navigation-content mb-auto !max-w-full prose-h3:mt-0 flex flex-wrap gap-6 items-start"
-        content={content}
-        ref={containerRef}
-      />
-    </div>
+    <Prose
+      className="w-full max-w-none columns-1 md:columns-2 xl:columns-3 gap-6 [&>*]:break-inside-avoid [&>*]:mb-6 prose-h3:mt-0 prose-h3:mb-2"
+      content={content}
+    />
   );
 }
