@@ -44,20 +44,6 @@ function ResponsiveNavHeading() {
       logo={<DorsBrandMark size={28} />}
       logoLabel="花野猫的数字花园"
       headingHref="/"
-      menu={
-        <List density="compact" edge="padded">
-          <ListItem
-            label="工作台"
-            description="常用在线工具与本地微应用"
-            href="/apps"
-          />
-          <ListItem
-            label="导航页"
-            description="数字花园小径与精选站点索引"
-            href="/navigation"
-          />
-        </List>
-      }
     />
   );
 }
