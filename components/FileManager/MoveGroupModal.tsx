@@ -1,11 +1,15 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Modal } from "@/components/Base/Modal";
-import { BaseButton } from "@glint-ui/react";
-import { MoveRightIcon, CheckIcon, LayersIcon } from "lucide-react";
-import { FileGroupItem } from "./types";
+import { Check, Layers } from "lucide-react";
 import toast from "react-hot-toast";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { Button } from "@astryxdesign/core/Button";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { FileGroupItem } from "./types";
 
 interface Props {
   open: boolean;
@@ -35,8 +39,7 @@ export function MoveGroupModal({
     }
   }, [open, currentGroupId]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     if (fileIds.length === 0) return;
 
     setSubmitting(true);
@@ -70,94 +73,83 @@ export function MoveGroupModal({
   };
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={
-        <div className="flex items-center gap-2">
-          <MoveRightIcon className="w-5 h-5 text-primary-500" />
-          <span>移动到分组 ({fileIds.length} 项)</span>
-        </div>
-      }
-      size="md"
+    <Dialog
+      isOpen={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen && !submitting) onClose();
+      }}
+      purpose="form"
+      width={460}
+      maxHeight="75dvh"
+      padding={5}
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <p className="text-xs text-muted-500 dark:text-muted-400">
-          选择目标文件组，文件将被归类至该组以便分类查看与检索：
-        </p>
+      <VStack gap={4} width="100%" className="min-h-0 flex-1 overflow-hidden">
+        <DialogHeader
+          title={`移动到分组（${fileIds.length} 项）`}
+          subtitle="选择目标文件组以便分类查看与检索"
+          hasDivider
+          onOpenChange={(isOpen) => {
+            if (!isOpen && !submitting) onClose();
+          }}
+        />
 
-        <div className="max-h-60 overflow-y-auto space-y-1.5 p-1">
-          {/* 未分组选项 */}
-          <button
-            type="button"
-            onClick={() => setSelectedGroupId(null)}
-            className={`w-full flex items-center justify-between p-3 rounded-xl border text-sm transition-all text-left ${
-              selectedGroupId === null
-                ? "border-primary-500 bg-primary-50/70 dark:bg-primary-950/30 text-primary-700 dark:text-primary-300 font-medium"
-                : "border-muted-200 dark:border-muted-700 hover:bg-muted-50 dark:hover:bg-muted-800 text-muted-700 dark:text-muted-200"
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <LayersIcon className="w-5 h-5 text-muted-400" />
-              <span>未分组 (移出当前组)</span>
-            </div>
-            {selectedGroupId === null && (
-              <CheckIcon className="w-4 h-4 text-primary-500" />
-            )}
-          </button>
+        <VStack isScrollable width="100%" className="min-h-0 flex-1 pr-1">
+          <List density="balanced" hasDividers edge="padded">
+            <ListItem
+              label="未分组（移出当前组）"
+              isSelected={selectedGroupId === null}
+              startContent={
+                <Layers className="size-4 text-[var(--color-text-secondary)]" />
+              }
+              endContent={
+                selectedGroupId === null ? (
+                  <Check className="size-4 text-[var(--color-text-primary)]" />
+                ) : undefined
+              }
+              onClick={() => setSelectedGroupId(null)}
+            />
+            {groups.map((group) => {
+              const isSelected = selectedGroupId === group.id;
+              return (
+                <ListItem
+                  key={group.id}
+                  label={group.name}
+                  description={`${group.count} 个文件`}
+                  isSelected={isSelected}
+                  startContent={
+                    <span
+                      className="inline-block size-3 shrink-0 rounded-full"
+                      style={{ backgroundColor: group.color || "#64748b" }}
+                    />
+                  }
+                  endContent={
+                    isSelected ? (
+                      <Check className="size-4 text-[var(--color-text-primary)]" />
+                    ) : undefined
+                  }
+                  onClick={() => setSelectedGroupId(group.id)}
+                />
+              );
+            })}
+          </List>
+        </VStack>
 
-          {/* 各自定义分组 */}
-          {groups.map((group) => {
-            const isSelected = selectedGroupId === group.id;
-            return (
-              <button
-                key={group.id}
-                type="button"
-                onClick={() => setSelectedGroupId(group.id)}
-                className={`w-full flex items-center justify-between p-3 rounded-xl border text-sm transition-all text-left ${
-                  isSelected
-                    ? "border-primary-500 bg-primary-50/70 dark:bg-primary-950/30 text-primary-700 dark:text-primary-300 font-medium"
-                    : "border-muted-200 dark:border-muted-700 hover:bg-muted-50 dark:hover:bg-muted-800 text-muted-700 dark:text-muted-200"
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <span
-                    className="w-3 h-3 rounded-full flex-shrink-0"
-                    style={{ backgroundColor: group.color || "#3b82f6" }}
-                  />
-                  <span className="truncate">{group.name}</span>
-                  <span className="text-xs text-muted-400 font-normal">
-                    ({group.count} 个文件)
-                  </span>
-                </div>
-                {isSelected && (
-                  <CheckIcon className="w-4 h-4 text-primary-500" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="pt-3 flex items-center justify-end gap-2 border-t border-muted-200 dark:border-muted-700">
-          <button
-            type="button"
+        <HStack justify="end" gap={2} width="100%">
+          <Button
+            variant="secondary"
+            label="取消"
+            isDisabled={submitting}
             onClick={onClose}
-            disabled={submitting}
-            className="px-4 py-2 text-xs font-medium rounded-lg text-muted-600 hover:bg-muted-100 dark:text-muted-300 dark:hover:bg-muted-800 transition-colors"
-          >
-            取消
-          </button>
-          <BaseButton
-            type="submit"
-            color="primary"
-            size="sm"
-            loading={submitting}
-            disabled={submitting}
-          >
-            确认移动
-          </BaseButton>
-        </div>
-      </form>
-    </Modal>
+          />
+          <Button
+            variant="primary"
+            label="确认移动"
+            isLoading={submitting}
+            isDisabled={submitting}
+            onClick={handleSubmit}
+          />
+        </HStack>
+      </VStack>
+    </Dialog>
   );
 }

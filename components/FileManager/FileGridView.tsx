@@ -1,31 +1,42 @@
 "use client";
 
 import React, { useState } from "react";
+import {
+  BookOpen,
+  Check,
+  CheckSquare,
+  Copy,
+  Edit,
+  ExternalLink,
+  File as FileGlyph,
+  FileText,
+  FolderInput,
+  Image as ImageGlyph,
+  MoreVertical,
+  Music,
+  Square,
+  Trash2,
+  Upload,
+  Video,
+  ZoomIn,
+} from "lucide-react";
+import toast from "react-hot-toast";
+import { Card } from "@astryxdesign/core/Card";
+import { Grid } from "@astryxdesign/core/Grid";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { AspectRatio } from "@astryxdesign/core/AspectRatio";
+import { Divider } from "@astryxdesign/core/Divider";
+
 import { FileItem } from "./types";
 import { SITE_META } from "@/constants";
-import { copyTextToClipboard, humanFileSize, getDateStr } from "@/lib/utils";
-import {
-  FileIcon,
-  ImageIcon,
-  VideoIcon,
-  MusicIcon,
-  FileTextIcon,
-  MoreVerticalIcon,
-  CopyIcon,
-  BookOpenIcon,
-  EditIcon,
-  UploadIcon,
-  Trash2Icon,
-  TagIcon,
-  FolderInputIcon,
-  CheckIcon,
-  CheckSquareIcon,
-  SquareIcon,
-  ExternalLinkIcon,
-  ZoomInIcon,
-} from "lucide-react";
-import { BaseDropdown, BaseDropdownItem } from "@glint-ui/react";
-import toast from "react-hot-toast";
+import { copyTextToClipboard, getDateStr, humanFileSize } from "@/lib/utils";
 
 interface Props {
   files: FileItem[];
@@ -52,8 +63,7 @@ export function FileGridView({
 }: Props) {
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
-  const handleCopyMarkdown = (file: FileItem, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleCopyMarkdown = (file: FileItem) => {
     const isImage = file.mimeType.startsWith("image/");
     const md = isImage
       ? `![${file.displayName}](/api/files/${file.name})`
@@ -74,20 +84,21 @@ export function FileGridView({
 
   if (files.length === 0) {
     return (
-      <div className="py-16 text-center rounded-2xl bg-white dark:bg-muted-900 border border-dashed border-muted-200 dark:border-muted-800 space-y-3">
-        <ImageIcon className="w-12 h-12 text-muted-300 dark:text-muted-600 mx-auto" />
-        <p className="text-sm font-medium text-muted-700 dark:text-muted-200">
-          暂无匹配文件
-        </p>
-        <p className="text-xs text-muted-400">
-          尝试清空搜索条件或切换分组，也可以点击右上角上传新文件
-        </p>
-      </div>
+      <EmptyState
+        isCompact
+        icon={<ImageGlyph className="size-8" />}
+        title="暂无匹配文件"
+        description="尝试清空搜索条件或切换分组，也可以点击右上角上传新文件。"
+      />
     );
   }
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
+    <Grid
+      columns={{ minWidth: 190, max: 5, repeat: "fill" }}
+      gap={3}
+      align="stretch"
+    >
       {files.map((file) => {
         const isSelected = selectedIds.includes(file.id);
         const isImage = file.mimeType.startsWith("image/");
@@ -106,282 +117,256 @@ export function FileGridView({
         const rawFilePath = `/api/files/${encodeURIComponent(file.name)}`;
 
         return (
-          <div
+          <Card
             key={file.id}
-            onClick={() => onToggleSelect(file.id)}
-            onDoubleClick={(e) => {
-              e.stopPropagation();
-              if (isImage) {
-                onPreviewImage(file);
-              } else {
-                window.open(rawFilePath, "_blank", "noopener,noreferrer");
-              }
-            }}
-            className={`group relative flex flex-col rounded-2xl border bg-white dark:bg-muted-900 cursor-pointer transition-all duration-200 hover:shadow-lg hover:z-20 focus-within:z-30 ${
-              isSelected
-                ? "border-primary-500 ring-2 ring-primary-500/20 shadow-md bg-primary-50/10 dark:bg-primary-950/10"
-                : "border-muted-200/80 dark:border-muted-800 hover:border-muted-300 dark:hover:border-muted-700"
+            padding={0}
+            className={`group relative overflow-hidden cursor-pointer transition-shadow hover:shadow-md ${
+              isSelected ? "ring-2 ring-[var(--color-text-primary)]" : ""
             }`}
           >
-            {/* 顶部悬浮控制栏：勾选框与菜单 */}
-            <div className="absolute top-2 left-2 right-2 z-10 flex items-center justify-between pointer-events-none">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleSelect(file.id);
-                }}
-                className={`pointer-events-auto p-1 rounded-lg backdrop-blur-md transition-all ${
-                  isSelected
-                    ? "bg-primary-500 text-white shadow"
-                    : "bg-white/80 dark:bg-muted-900/80 text-muted-400 hover:text-muted-700 dark:hover:text-white opacity-0 group-hover:opacity-100 shadow-sm"
-                }`}
-              >
-                {isSelected ? (
-                  <CheckSquareIcon className="w-4 h-4" />
-                ) : (
-                  <SquareIcon className="w-4 h-4" />
-                )}
-              </button>
-
+            <VStack gap={0} height="100%" justify="between" width="100%">
               <div
-                className="pointer-events-auto opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
-                onClick={(e) => e.stopPropagation()}
+                onClick={() => onToggleSelect(file.id)}
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  if (isImage) {
+                    onPreviewImage(file);
+                  } else {
+                    window.open(rawFilePath, "_blank", "noopener,noreferrer");
+                  }
+                }}
+                className="relative w-full"
               >
-                <BaseDropdown
-                  fixed
-                  placement="bottom-end"
-                  classes={{
-                    menu: "z-50 min-w-[170px] shadow-2xl border border-muted-200/80 dark:border-muted-700",
-                  }}
-                  renderButton={(open) => (
-                    <button
-                      type="button"
-                      className={`p-1 rounded-lg backdrop-blur-md text-muted-600 dark:text-muted-300 hover:text-muted-900 dark:hover:text-white shadow-sm transition-colors ${
-                        open ? "bg-white dark:bg-muted-800 ring-2 ring-primary-500" : "bg-white/80 dark:bg-muted-900/80"
-                      }`}
-                    >
-                      <MoreVerticalIcon className="w-4 h-4" />
-                    </button>
-                  )}
-                >
-                  {isImage ? (
-                    <BaseDropdownItem
-                      start={<ZoomInIcon className="w-4 h-4 text-primary-500" />}
-                      title="查看原图"
-                      onClick={() => onPreviewImage(file)}
-                    />
-                  ) : (
-                    <BaseDropdownItem
-                      start={<ExternalLinkIcon className="w-4 h-4 text-primary-500" />}
-                      title="新标签页打开"
-                      onClick={() =>
-                        window.open(rawFilePath, "_blank", "noopener,noreferrer")
-                      }
-                    />
-                  )}
-                  <BaseDropdownItem
-                    start={<BookOpenIcon className="w-4 h-4 text-primary-500" />}
-                    title="查看文章引用"
-                    onClick={() => onOpenReference(file)}
-                  />
-                  <BaseDropdownItem
-                    start={<CopyIcon className="w-4 h-4" />}
-                    title="复制 Markdown"
-                    onClick={(e) => handleCopyMarkdown(file, e as any)}
-                  />
-                  <BaseDropdownItem
-                    start={<ExternalLinkIcon className="w-4 h-4" />}
-                    title="复制文件直链"
-                    onClick={() => handleCopyUrl(file)}
-                  />
-                  <BaseDropdownItem
-                    start={<FolderInputIcon className="w-4 h-4" />}
-                    title="修改所属分组"
-                    onClick={() => onOpenMoveGroup(file)}
-                  />
-                  <BaseDropdownItem
-                    start={<EditIcon className="w-4 h-4" />}
-                    title="重命名显示名"
-                    onClick={() => onOpenEditName(file)}
-                  />
-                  <BaseDropdownItem
-                    start={<UploadIcon className="w-4 h-4" />}
-                    title="重新上传替换"
-                    onClick={() => onOpenReupload(file)}
-                  />
-                  <BaseDropdownItem
-                    start={<Trash2Icon className="w-4 h-4 text-red-500" />}
-                    title="删除文件"
-                    onClick={() => onDeleteFile(file)}
-                  />
-                </BaseDropdown>
-              </div>
-            </div>
-
-            {/* 预览展示区 */}
-            <div className="relative aspect-[4/3] w-full rounded-t-2xl bg-muted-100/60 dark:bg-muted-800/50 flex items-center justify-center overflow-hidden border-b border-muted-100 dark:border-muted-800">
-              {isImage ? (
-                <>
-                  <img
-                    src={`${rawFilePath}?thumbnail=true`}
-                    alt={file.displayName}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    onError={(e) => {
-                      const img = e.currentTarget;
-                      if (img.src.includes("thumbnail=true")) {
-                        img.src = rawFilePath;
-                      } else {
-                        img.style.display = "none";
-                      }
-                    }}
-                  />
-                  {/* 悬浮原图快捷按钮 */}
-                  <div
-                    className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 pointer-events-none"
-                  >
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onPreviewImage(file);
-                      }}
-                      className="pointer-events-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-black/70 hover:bg-black/90 text-white text-xs font-medium shadow-md backdrop-blur-sm transition-transform hover:scale-105"
-                      title="预览高清原图"
-                    >
-                      <ZoomInIcon className="w-3.5 h-3.5" />
-                      <span>查看原图</span>
-                    </button>
-                    <a
-                      href={rawFilePath}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="pointer-events-auto p-1.5 rounded-full bg-black/70 hover:bg-black/90 text-white shadow-md backdrop-blur-sm transition-transform hover:scale-105"
-                      title="在新标签页打开原图"
-                    >
-                      <ExternalLinkIcon className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                </>
-              ) : isVideo ? (
-                <div className="flex flex-col items-center gap-1 text-purple-500">
-                  <VideoIcon className="w-10 h-10 stroke-1" />
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300">
-                    VIDEO
-                  </span>
-                </div>
-              ) : isAudio ? (
-                <div className="flex flex-col items-center gap-1 text-emerald-500">
-                  <MusicIcon className="w-10 h-10 stroke-1" />
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">
-                    AUDIO
-                  </span>
-                </div>
-              ) : isDoc ? (
-                <div className="flex flex-col items-center gap-1 text-blue-500">
-                  <FileTextIcon className="w-10 h-10 stroke-1" />
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300">
-                    DOC
-                  </span>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-1 text-muted-400">
-                  <FileIcon className="w-10 h-10 stroke-1" />
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-muted-200 dark:bg-muted-700 text-muted-600 dark:text-muted-300">
-                    FILE
-                  </span>
-                </div>
-              )}
-
-              {/* 分组标签浮标 */}
-              {file.group && (
-                <div className="absolute bottom-2 left-2 z-10">
-                  <span
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold text-white shadow-sm"
-                    style={{ backgroundColor: file.group.color || "#3b82f6" }}
-                  >
-                    <TagIcon className="w-2.5 h-2.5" />
-                    <span className="truncate max-w-[80px]">{file.group.name}</span>
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* 文件信息与快捷操作 */}
-            <div className="p-3 flex-1 flex flex-col justify-between space-y-2">
-              <div className="space-y-1">
-                <h5
-                  className="text-xs font-semibold text-muted-800 dark:text-muted-100 truncate"
-                  title={file.displayName}
-                >
-                  {file.displayName}
-                </h5>
-                <div className="flex items-center justify-between text-[11px] text-muted-400">
-                  <span>{file.size ? humanFileSize(file.size) : "未知"}</span>
-                  <span>{uploadDate}</span>
-                </div>
-              </div>
-
-              {/* 快捷操作区 */}
-              <div className="pt-2 border-t border-muted-100 dark:border-muted-800 flex items-center justify-between gap-1">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenReference(file);
-                  }}
-                  className="flex-1 inline-flex items-center justify-center gap-1 py-1 px-2 rounded-lg text-[11px] font-medium bg-muted-100 hover:bg-primary-50 dark:bg-muted-800 dark:hover:bg-primary-950/40 text-muted-600 hover:text-primary-600 dark:text-muted-300 dark:hover:text-primary-400 transition-colors"
-                  title="查看该文件在哪些文章中被引用"
-                >
-                  <BookOpenIcon className="w-3 h-3" />
-                  <span>查看引用</span>
-                </button>
-
-                {isImage ? (
+                {/* Floating Select & More Controls */}
+                <div className="absolute top-2 left-2 right-2 z-10 flex items-center justify-between pointer-events-none">
                   <button
                     type="button"
+                    aria-label={isSelected ? "取消选择" : "选择文件"}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onPreviewImage(file);
+                      onToggleSelect(file.id);
                     }}
-                    className="p-1 rounded-lg text-muted-500 hover:text-primary-600 hover:bg-muted-100 dark:hover:bg-muted-800 transition-colors"
-                    title="查看高清原图"
+                    className={`pointer-events-auto p-1 rounded-md backdrop-blur-sm transition-opacity ${
+                      isSelected
+                        ? "bg-black/75 text-white opacity-100"
+                        : "bg-black/45 text-white opacity-0 group-hover:opacity-100"
+                    }`}
                   >
-                    <ZoomInIcon className="w-3.5 h-3.5" />
+                    {isSelected ? (
+                      <CheckSquare className="size-3.5" />
+                    ) : (
+                      <Square className="size-3.5" />
+                    )}
                   </button>
-                ) : (
-                  <a
-                    href={rawFilePath}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="p-1 rounded-lg text-muted-500 hover:text-primary-600 hover:bg-muted-100 dark:hover:bg-muted-800 transition-colors"
-                    title="在新标签页打开文件"
-                  >
-                    <ExternalLinkIcon className="w-3.5 h-3.5" />
-                  </a>
-                )}
 
-                <button
-                  type="button"
-                  onClick={(e) => handleCopyMarkdown(file, e)}
-                  className="p-1 rounded-lg text-muted-500 hover:text-primary-600 hover:bg-muted-100 dark:hover:bg-muted-800 transition-colors"
-                  title="复制 Markdown 引用代码"
-                >
-                  {copiedId === file.id ? (
-                    <CheckIcon className="w-3.5 h-3.5 text-primary-500" />
-                  ) : (
-                    <CopyIcon className="w-3.5 h-3.5" />
-                  )}
-                </button>
+                  <div
+                    className="pointer-events-auto opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <DropdownMenu
+                      alignment="end"
+                      menuWidth={176}
+                      renderTrigger={(triggerProps) => (
+                        <IconButton
+                          {...triggerProps}
+                          size="sm"
+                          variant="secondary"
+                          label="更多操作"
+                          icon={<MoreVertical className="size-3.5" />}
+                        />
+                      )}
+                      items={[
+                        isImage
+                          ? {
+                              label: "查看原图",
+                              icon: <ZoomIn className="size-4" />,
+                              onClick: () => onPreviewImage(file),
+                            }
+                          : {
+                              label: "新标签页打开",
+                              icon: <ExternalLink className="size-4" />,
+                              onClick: () =>
+                                window.open(
+                                  rawFilePath,
+                                  "_blank",
+                                  "noopener,noreferrer"
+                                ),
+                            },
+                        {
+                          label: "查看文章引用",
+                          icon: <BookOpen className="size-4" />,
+                          onClick: () => onOpenReference(file),
+                        },
+                        {
+                          label: "复制 Markdown",
+                          icon: <Copy className="size-4" />,
+                          onClick: () => handleCopyMarkdown(file),
+                        },
+                        {
+                          label: "复制文件直链",
+                          icon: <ExternalLink className="size-4" />,
+                          onClick: () => handleCopyUrl(file),
+                        },
+                        {
+                          label: "修改所属分组",
+                          icon: <FolderInput className="size-4" />,
+                          onClick: () => onOpenMoveGroup(file),
+                        },
+                        {
+                          label: "重命名显示名",
+                          icon: <Edit className="size-4" />,
+                          onClick: () => onOpenEditName(file),
+                        },
+                        {
+                          label: "重新上传替换",
+                          icon: <Upload className="size-4" />,
+                          onClick: () => onOpenReupload(file),
+                        },
+                        {
+                          label: "删除文件",
+                          variant: "destructive",
+                          icon: <Trash2 className="size-4" />,
+                          onClick: () => onDeleteFile(file),
+                        },
+                      ]}
+                    />
+                  </div>
+                </div>
+
+                {/* Preview Box */}
+                <AspectRatio ratio={4 / 3} fit="cover">
+                  <div className="relative h-full w-full bg-[var(--color-background-muted)] flex items-center justify-center overflow-hidden">
+                    {isImage ? (
+                      <img
+                        src={`${rawFilePath}?thumbnail=true`}
+                        alt={file.displayName}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (img.src.includes("thumbnail=true")) {
+                            img.src = rawFilePath;
+                          } else {
+                            img.style.display = "none";
+                          }
+                        }}
+                      />
+                    ) : isVideo ? (
+                      <VStack gap={1} hAlign="center">
+                        <Video className="size-8 text-[var(--color-text-secondary)]" />
+                        <Badge variant="neutral" label="VIDEO" />
+                      </VStack>
+                    ) : isAudio ? (
+                      <VStack gap={1} hAlign="center">
+                        <Music className="size-8 text-[var(--color-text-secondary)]" />
+                        <Badge variant="neutral" label="AUDIO" />
+                      </VStack>
+                    ) : isDoc ? (
+                      <VStack gap={1} hAlign="center">
+                        <FileText className="size-8 text-[var(--color-text-secondary)]" />
+                        <Badge variant="neutral" label="DOC" />
+                      </VStack>
+                    ) : (
+                      <VStack gap={1} hAlign="center">
+                        <FileGlyph className="size-8 text-[var(--color-text-secondary)]" />
+                        <Badge variant="neutral" label="FILE" />
+                      </VStack>
+                    )}
+
+                    {file.group && (
+                      <div className="absolute bottom-2 left-2 z-10">
+                        <span
+                          className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold text-white shadow-sm"
+                          style={{
+                            backgroundColor: file.group.color || "#64748b",
+                          }}
+                        >
+                          {file.group.name}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </AspectRatio>
               </div>
-            </div>
-          </div>
+
+              {/* Meta & Quick Actions */}
+              <VStack gap={2} padding={3} width="100%">
+                <VStack
+                  gap={0.5}
+                  width="100%"
+                  className="cursor-pointer"
+                  onClick={() => onToggleSelect(file.id)}
+                >
+                  <Text
+                    type="supporting"
+                    weight="semibold"
+                    display="block"
+                    maxLines={1}
+                    className="w-full min-w-0 truncate"
+                  >
+                    {file.displayName}
+                  </Text>
+                  <HStack justify="between" vAlign="center" width="100%">
+                    <Text type="supporting" color="secondary" hasTabularNumbers>
+                      {file.size ? humanFileSize(file.size) : "未知"}
+                    </Text>
+                    <Text type="supporting" color="secondary" hasTabularNumbers>
+                      {uploadDate}
+                    </Text>
+                  </HStack>
+                </VStack>
+
+                <Divider />
+
+                <HStack justify="between" vAlign="center" gap={1} width="100%">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    label="引用"
+                    icon={<BookOpen className="size-3.5" />}
+                    onClick={() => onOpenReference(file)}
+                  />
+                  <HStack gap={0.5} vAlign="center">
+                    {isImage ? (
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
+                        label="查看原图"
+                        icon={<ZoomIn className="size-3.5" />}
+                        onClick={() => onPreviewImage(file)}
+                      />
+                    ) : (
+                      <IconButton
+                        size="sm"
+                        variant="ghost"
+                        label="新标签页打开"
+                        href={rawFilePath}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        icon={<ExternalLink className="size-3.5" />}
+                      />
+                    )}
+                    <IconButton
+                      size="sm"
+                      variant="ghost"
+                      label={copiedId === file.id ? "已复制" : "复制 Markdown"}
+                      icon={
+                        copiedId === file.id ? (
+                          <Check className="size-3.5" />
+                        ) : (
+                          <Copy className="size-3.5" />
+                        )
+                      }
+                      onClick={() => handleCopyMarkdown(file)}
+                    />
+                  </HStack>
+                </HStack>
+              </VStack>
+            </VStack>
+          </Card>
         );
       })}
-    </div>
+    </Grid>
   );
 }
