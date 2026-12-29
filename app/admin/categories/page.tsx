@@ -273,7 +273,7 @@ export default function CategoriesPage() {
         width={640}
         padding={5}
       >
-        <VStack gap={4} width="100%">
+        <VStack gap={4} width="100%" className="min-h-0 flex-1 overflow-hidden">
           <DialogHeader
             title={editingCat ? `编辑分类：${editingCat.name}` : "新建分类"}
             subtitle="保存后首页 4 列分类卡片与专栏列表将自动刷新"
@@ -284,15 +284,17 @@ export default function CategoriesPage() {
               }
             }}
           />
-          <CategoryEditorForm
-            key={editingCat ? String(editingCat.id) : "new"}
-            initial={editingCat}
-            onSuccess={handleSaved}
-            onCancel={() => {
-              setIsEditorOpen(false);
-              setEditingCat(null);
-            }}
-          />
+          <VStack isScrollable width="100%" className="min-h-0 flex-1 pr-1">
+            <CategoryEditorForm
+              key={editingCat ? String(editingCat.id) : "new"}
+              initial={editingCat}
+              onSuccess={handleSaved}
+              onCancel={() => {
+                setIsEditorOpen(false);
+                setEditingCat(null);
+              }}
+            />
+          </VStack>
         </VStack>
       </Dialog>
 

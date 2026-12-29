@@ -23,8 +23,8 @@ import { getActivityCards } from "@/lib/server/activityCards";
 import { getAllCategories } from "@/lib/server/categories";
 import { getDateString } from "@/lib/utils";
 import { CoverImage } from "@/components/CoverImage";
-import ActivityCard from "@/components/ActivityCard";
 import { GuideButton } from "@/app/(home)/PopoverButton";
+import { EvergreenHeroCollage } from "@/app/(home)/EvergreenHeroCollage";
 import {
   CategoryShowcaseCard,
   GardenFeedCategory,
@@ -166,6 +166,11 @@ export default async function Home({
               </VStack>
             </Center>
 
+            {/* 常青圃 Hero Collage */}
+            {activityCards.length > 0 && (
+              <EvergreenHeroCollage cards={activityCards} />
+            )}
+
             {/* 4-Column Library-style Category Cards (zero overlays, crisp image + copy) */}
             {normalizedCategories.length > 0 && (
               <VStack gap={4} width="100%">
@@ -217,58 +222,7 @@ export default async function Home({
         </Center>
       </Section>
 
-      {/* Band 3: 常青圃 - Clean 3-Column Project Cards */}
-      {activityCards.length > 0 && (
-        <Section
-          variant="muted"
-          dividers={["bottom"]}
-          paddingBlock={10}
-          paddingInline={6}
-        >
-          <Center axis="horizontal">
-            <VStack width="100%" maxWidth={1280} gap={5}>
-              <HStack justify="between" vAlign="center" wrap="wrap" gap={3}>
-                <VStack gap={0.5} hAlign="start">
-                  <Heading level={2}>常青圃</Heading>
-                  <Text type="supporting" color="secondary">
-                    持续打磨的实用小工具与长期作品
-                  </Text>
-                </VStack>
-                <Button
-                  label="工作台"
-                  variant="ghost"
-                  size="sm"
-                  href="/apps"
-                  endContent={<Icon icon="chevronRight" size="xsm" />}
-                />
-              </HStack>
-
-              <Grid
-                columns={{
-                  minWidth: 280,
-                  max: Math.min(Math.max(activityCards.length, 2), 3),
-                  repeat: "fill",
-                }}
-                gap={4}
-                align="stretch"
-              >
-                {activityCards.map((card) => (
-                  <ActivityCard
-                    key={card.id}
-                    title={card.title}
-                    imgUrl={card.imgUrl || ""}
-                    description={card.description}
-                    href={card.href}
-                    actionName={card.actionName}
-                  />
-                ))}
-              </Grid>
-            </VStack>
-          </Center>
-        </Section>
-      )}
-
-      {/* Band 4: 知识库 - Clean 3-Column Book Cards (No image overlay) */}
+      {/* Band 3: 知识库 - Clean 3-Column Book Cards (No image overlay) */}
       <Section variant="transparent" paddingBlock={10} paddingInline={6}>
         <Center axis="horizontal">
           <VStack width="100%" maxWidth={1280} gap={5}>

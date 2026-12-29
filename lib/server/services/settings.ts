@@ -2,6 +2,18 @@ import prisma from "@/lib/prisma";
 import { unstable_cache } from "next/cache";
 import { getActivityCardsFromSettingValue } from "@/lib/isomorphic/getActivityCards";
 import { getNavResourceItems } from "@/lib/isomorphic/getNavResourceItems";
+import { getDateString } from "@/lib/utils";
+
+export type ActivityCardDisplayMode = "carousel" | "list";
+
+export interface ActivityCardPostItem {
+  id: number;
+  title: string;
+  excerpt: string;
+  href: string;
+  cover_image?: any;
+  dateLabel: string;
+}
 
 export interface ActivityCardConfig {
   id: string;
@@ -11,10 +23,13 @@ export interface ActivityCardConfig {
   actionName: string;
   imgUrl?: string;
   info?: string;
+  postIds?: number[];
+  displayMode?: ActivityCardDisplayMode;
 }
 
 export interface ActivityCardData extends ActivityCardConfig {
   href: string;
+  posts?: ActivityCardPostItem[];
 }
 
 export const getActivityCards = unstable_cache(async (): Promise<ActivityCardData[]> => {
@@ -28,8 +43,64 @@ export const getActivityCards = unstable_cache(async (): Promise<ActivityCardDat
     return [];
   }
 
-  const res = getActivityCardsFromSettingValue(setting.value as string);
-  return res;
+  const rawCards = getActivityCardsFromSettingValue(setting.value as string) as ActivityCardData[];
+
+  const allPostIds = Array.from(
+    new Set(
+      rawCards.flatMap((card) =>
+        Array.isArray(card.postIds)
+          ? card.postIds.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0)
+          : []
+      )
+    )
+  );
+
+  if (allPostIds.length === 0) {
+    return rawCards;
+  }
+
+  const foundPosts = await prisma.posts.findMany({
+    where: {
+      id: { in: allPostIds },
+    },
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      excerpt: true,
+      cover_image: true,
+      updated_at: true,
+      created_at: true,
+    },
+  });
+
+  const postMap = new Map<number, ActivityCardPostItem>();
+  for (const p of foundPosts) {
+    postMap.set(p.id, {
+      id: p.id,
+      title: p.title || "未命名文章",
+      excerpt: p.excerpt || "",
+      href: p.slug ? `/${p.slug}` : `/posts/${p.id}`,
+      cover_image: p.cover_image,
+      dateLabel: p.updated_at ? getDateString(p.updated_at) : "",
+    });
+  }
+
+  return rawCards.map((card) => {
+    const ids = Array.isArray(card.postIds)
+      ? card.postIds.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0)
+      : [];
+    const posts = ids
+      .map((id) => postMap.get(id))
+      .filter((item): item is ActivityCardPostItem => Boolean(item));
+
+    return {
+      ...card,
+      postIds: ids,
+      displayMode: card.displayMode === "list" ? "list" : "carousel",
+      posts,
+    };
+  });
 }, ['activity_cards'], {
   tags: ['activity_cards', 'posts']
 });

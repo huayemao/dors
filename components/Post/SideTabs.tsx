@@ -222,7 +222,7 @@ export function ActionTabs({ post }: AsideProps) {
         maxHeight="80dvh"
         padding={5}
       >
-        <VStack gap={4} width="100%">
+        <VStack gap={4} width="100%" className="min-h-0 flex-1 overflow-hidden">
           <DialogHeader
             title={post?.title || strings.viewMarkdown}
             subtitle={strings.markdownSubtitle}
@@ -236,9 +236,11 @@ export function ActionTabs({ post }: AsideProps) {
               />
             }
           />
-          <pre className="w-full overflow-x-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-[var(--color-text-primary)] bg-[var(--color-background-muted)] border border-[var(--color-border)] rounded-[var(--radius-element,8px)] p-4">
-            {rawContent}
-          </pre>
+          <VStack isScrollable width="100%" className="min-h-0 flex-1 pr-1">
+            <pre className="w-full overflow-x-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-[var(--color-text-primary)] bg-[var(--color-background-muted)] border border-[var(--color-border)] rounded-[var(--radius-element,8px)] p-4">
+              {rawContent}
+            </pre>
+          </VStack>
         </VStack>
       </Dialog>
     </VStack>

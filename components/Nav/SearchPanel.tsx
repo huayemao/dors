@@ -96,7 +96,7 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
       width={560}
       padding={4}
     >
-      <VStack gap={4}>
+      <VStack gap={4} className="min-h-0 flex-1 overflow-hidden">
         <DialogHeader
           title="搜索数字花园"
           subtitle="检索文章标题、正文摘要与主题标签"
@@ -140,7 +140,7 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
             />
           </Section>
         ) : (
-          <VStack gap={4} isScrollable maxWidth="100%">
+          <VStack gap={4} isScrollable maxWidth="100%" className="min-h-0 flex-1 pr-1">
             {results.posts.length > 0 && (
               <VStack gap={1.5}>
                 <Text type="label" color="secondary">

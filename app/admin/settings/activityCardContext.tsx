@@ -9,6 +9,8 @@ export interface ActivityCardEntity {
   imgUrl: string;
   info?: string;
   href: string;
+  postIds?: number[];
+  displayMode?: "carousel" | "list";
 }
 
 export const DEFAULT_ACTIVITY_CARD = {

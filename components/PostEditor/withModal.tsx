@@ -33,13 +33,15 @@ export function withModal<Props>(Comp: FC<Props>, title: string) {
         padding={5}
         purpose="form"
       >
-        <VStack gap={4} width="100%">
+        <VStack gap={4} width="100%" className="min-h-0 flex-1 overflow-hidden">
           <DialogHeader
             title={title}
             hasDivider
             onOpenChange={handleOpenChange}
           />
-          <Comp {...props} />
+          <VStack isScrollable width="100%" className="min-h-0 flex-1 pr-1">
+            <Comp {...props} />
+          </VStack>
         </VStack>
       </Dialog>
     );
