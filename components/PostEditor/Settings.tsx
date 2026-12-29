@@ -13,8 +13,8 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Divider } from "@astryxdesign/core/Divider";
 import { AspectRatio } from "@astryxdesign/core/AspectRatio";
+import { Tokenizer } from "@astryxdesign/core/Tokenizer";
 
-import { BaseAutocomplete } from "@/components/Base/Autocomplete";
 import { CoverImage } from "@/components/CoverImage";
 import { PostPicker, type PostPickerItem } from "@/components/Admin/PostPicker";
 import { PostContext } from "@/contexts/post";
@@ -277,8 +277,21 @@ function TagsSetting({
   allTags: string[];
 }) {
   const formRef = useRef<HTMLFormElement>(null);
-  const [value, setValue] = useState<string[]>(initialTags);
+  const [selectedTags, setSelectedTags] = useState<string[]>(initialTags);
   const [saving, setSaving] = useState(false);
+
+  const uniqueTags = Array.from(new Set([...allTags, ...selectedTags])).filter(Boolean);
+  const allItems = uniqueTags.map((name) => ({ id: name, label: name }));
+  const selectedItems = selectedTags.map((name) => ({ id: name, label: name }));
+
+  const searchSource = {
+    search: (query: string) => {
+      const q = query.trim().toLowerCase();
+      if (!q) return allItems;
+      return allItems.filter((item) => item.label.toLowerCase().includes(q));
+    },
+    bootstrap: () => allItems.slice(0, 12),
+  };
 
   return (
     <VStack gap={3} width="100%">
@@ -287,27 +300,38 @@ function TagsSetting({
           multiple
           id="tags"
           name="tags"
-          value={value}
+          value={selectedTags}
           onChange={() => {}}
           data-original-value={initialTags}
           className="hidden"
         >
-          {value.map((e) => (
+          {selectedTags.map((e) => (
             <option value={e} key={e}>
               {e}
             </option>
           ))}
         </select>
-        <BaseAutocomplete
-          onChange={setValue}
-          value={value}
-          items={allTags}
-          rounded="md"
-          icon="lucide:list-filter"
-          placeholder="搜索或新建标签..."
+        <Tokenizer
           label="标签"
-          allowCreate
-          multiple
+          isLabelHidden
+          placeholder="搜索或输入新标签…"
+          hasEntriesOnFocus
+          hasCreate
+          hasClear
+          width="100%"
+          searchSource={searchSource}
+          value={selectedItems}
+          onChange={(nextItems) => {
+            setSelectedTags(
+              Array.from(
+                new Set(
+                  nextItems
+                    .map((item) => item.label.trim())
+                    .filter(Boolean)
+                )
+              )
+            );
+          }}
         />
       </form>
       <Button
