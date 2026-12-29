@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
@@ -39,6 +39,10 @@ export async function POST(request: Request) {
       },
     });
     await revalidateTag('settings_' + key, { expire: 0 });
+    await revalidateTag(key, { expire: 0 });
+    if (key === "activity_cards") {
+      revalidatePath("/");
+    }
     return NextResponse.json(res);
   } catch (error) {
     console.error("Failed to save settings:", error);

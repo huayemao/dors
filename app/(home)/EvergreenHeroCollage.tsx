@@ -23,6 +23,64 @@ function getFallbackCover(seed: number): string {
   return `/img/covers/cover-${(Math.abs(seed || 1) % 6) + 1}.svg`;
 }
 
+function ImageOverlayContent({
+  title,
+  description,
+  meta,
+  actionName,
+  size = "md",
+}: {
+  title: string;
+  description?: string;
+  meta?: string;
+  actionName?: string;
+  size?: "lg" | "md" | "sm";
+}) {
+  return (
+    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-4 pt-12 pb-3.5 text-white transition-opacity duration-200">
+      <div className="flex flex-col gap-1 min-w-0">
+        {meta ? (
+          <span className="text-xs font-medium text-white/75 tracking-wide">
+            {meta}
+          </span>
+        ) : null}
+
+        <div className="flex items-end justify-between gap-3 min-w-0">
+          <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+            <h3
+              className={`font-semibold text-white leading-snug drop-shadow-sm ${size === "lg"
+                  ? "text-xl md:text-2xl line-clamp-1"
+                  : size === "md"
+                    ? "text-lg line-clamp-1"
+                    : "text-base line-clamp-1"
+                }`}
+            >
+              {title}
+            </h3>
+            {description ? (
+              <p
+                className={`text-white/80 leading-snug ${size === "lg"
+                    ? "text-sm line-clamp-2"
+                    : "text-xs line-clamp-1"
+                  }`}
+              >
+                {description}
+              </p>
+            ) : null}
+          </div>
+
+          {actionName ? (
+            <span className="shrink-0 inline-flex items-center gap-0.5 text-xs font-medium text-white/90 group-hover:text-white transition-colors pb-0.5">
+              {actionName}
+              <ChevronRight className="size-3.5" />
+            </span>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ContainerCarousel({
   card,
   featured = false,
@@ -42,191 +100,79 @@ function ContainerCarousel({
   const goNext = () => setActiveIndex((prev) => (prev + 1) % posts.length);
 
   return (
-    <Card padding={0} className="h-full overflow-hidden">
-      <VStack gap={0} height="100%" justify="between" width="100%">
-        {/* Container Header */}
-        <HStack
-          justify="between"
-          vAlign="center"
-          gap={2}
-          paddingInline={4}
-          paddingBlock={3}
-          width="100%"
-        >
-          <VStack gap={0.5} className="min-w-0 flex-1">
-            <Heading
-              level={featured ? 3 : 4}
-              maxLines={1}
-              className="w-full min-w-0 truncate"
-            >
-              {card.title}
-            </Heading>
-          </VStack>
-
-          <HStack gap={1.5} vAlign="center" className="shrink-0">
-            {canNavigate && (
-              <>
-                <Text type="supporting" color="secondary" hasTabularNumbers>
-                  {activeIndex + 1} / {posts.length}
-                </Text>
-                <IconButton
-                  size="sm"
-                  variant="ghost"
-                  label="上一篇"
-                  icon={<ChevronLeft className="size-4" />}
-                  onClick={goPrev}
-                />
-                <IconButton
-                  size="sm"
-                  variant="ghost"
-                  label="下一篇"
-                  icon={<ChevronRight className="size-4" />}
-                  onClick={goNext}
-                />
-              </>
-            )}
-          </HStack>
-        </HStack>
-
-        <Divider />
-
-        {/* Active Post Slide */}
+    <Card padding={0} className="group relative h-full min-h-0 overflow-hidden">
+      <div
+        className={`relative w-full h-full min-h-0 ${featured ? "aspect-[16/10] lg:aspect-auto" : "aspect-[16/9] lg:aspect-auto"
+          }`}
+      >
         <NextLink
           href={current.href}
-          className="group block w-full flex-1 no-underline"
+          className="block absolute inset-0 w-full h-full no-underline"
         >
-          {featured ? (
-            <VStack gap={0} width="100%" height="100%">
-              <AspectRatio ratio={16 / 9} fit="cover">
-                <CoverImage
-                  src={current.cover_image}
-                  fallbackSrc={getFallbackCover(current.id)}
-                  alt={current.title}
-                  width={960}
-                  height={540}
-                  priority
-                  className="transition-transform duration-300 group-hover:scale-[1.03]"
-                />
-              </AspectRatio>
-              <VStack gap={1.5} padding={4} width="100%">
-                <HStack justify="between" vAlign="center" gap={2} width="100%">
-                  <Heading
-                    level={4}
-                    maxLines={1}
-                    className="min-w-0 flex-1 truncate"
-                  >
-                    {current.title}
-                  </Heading>
-                  {current.dateLabel ? (
-                    <Text
-                      type="supporting"
-                      color="secondary"
-                      hasTabularNumbers
-                      className="shrink-0"
-                    >
-                      {current.dateLabel}
-                    </Text>
-                  ) : null}
-                </HStack>
-                {current.excerpt ? (
-                  <Text
-                    type="supporting"
-                    color="secondary"
-                    maxLines={2}
-                    display="block"
-                    as="p"
-                  >
-                    {current.excerpt}
-                  </Text>
-                ) : null}
-              </VStack>
-            </VStack>
-          ) : (
-            <div className="grid grid-cols-12 h-full items-stretch">
-              <div className="col-span-5 min-h-[120px] overflow-hidden bg-[var(--color-background-muted)]">
-                <CoverImage
-                  src={current.cover_image}
-                  fallbackSrc={getFallbackCover(current.id)}
-                  alt={current.title}
-                  width={420}
-                  height={280}
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-                />
-              </div>
-              <VStack
-                gap={1.5}
-                padding={4}
-                justify="between"
-                className="col-span-7 min-w-0"
-              >
-                <VStack gap={1} width="100%">
-                  <Text
-                    type="body"
-                    weight="semibold"
-                    display="block"
-                    maxLines={2}
-                    className="w-full min-w-0"
-                  >
-                    {current.title}
-                  </Text>
-                  {current.excerpt ? (
-                    <Text
-                      type="supporting"
-                      color="secondary"
-                      maxLines={1}
-                      display="block"
-                      as="p"
-                      className="w-full min-w-0 truncate"
-                    >
-                      {current.excerpt}
-                    </Text>
-                  ) : null}
-                </VStack>
-                {current.dateLabel ? (
-                  <Text type="supporting" color="secondary" hasTabularNumbers>
-                    {current.dateLabel}
-                  </Text>
-                ) : null}
-              </VStack>
-            </div>
-          )}
+          <CoverImage
+            src={current.cover_image}
+            fallbackSrc={getFallbackCover(current.id)}
+            alt={current.title}
+            width={featured ? 960 : 640}
+            height={featured ? 540 : 360}
+            priority={featured}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          />
+          <ImageOverlayContent
+            title={current.title}
+            description={current.excerpt}
+            meta={
+              current.dateLabel
+                ? `${card.title} · ${current.dateLabel}`
+                : card.title
+            }
+            size={featured ? "lg" : "md"}
+          />
         </NextLink>
 
-        {/* Bottom indicator dots + optional container link */}
-        {(canNavigate || (card.href && card.href !== "#")) && (
-          <HStack
-            justify="between"
-            vAlign="center"
-            gap={2}
-            paddingInline={4}
-            paddingBlock={2}
-            width="100%"
-            className="border-t border-[var(--color-border)]"
-          >
-            <HStack gap={1.5} vAlign="center">
-              {canNavigate &&
-                posts.map((p, idx) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-label={`切换到第 ${idx + 1} 篇`}
-                    onClick={() => setActiveIndex(idx)}
-                    className={`h-1.5 rounded-full transition-all ${
-                      idx === activeIndex
-                        ? "w-5 bg-[var(--color-text-primary)]"
-                        : "w-1.5 bg-[var(--color-border)] hover:bg-[var(--color-text-secondary)]"
-                    }`}
-                  />
-                ))}
-            </HStack>
-            {card.href && card.href !== "#" ? (
-              <Link href={card.href} type="supporting">
-                {card.actionName || "进入"}
-              </Link>
-            ) : null}
-          </HStack>
+        {/* Top-right floating carousel controls */}
+        {canNavigate && (
+          <div className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-full bg-black/45 px-2 py-1 backdrop-blur-sm text-white">
+            <button
+              type="button"
+              aria-label="上一篇"
+              onClick={goPrev}
+              className="p-0.5 rounded-full hover:bg-white/20 transition-colors"
+            >
+              <ChevronLeft className="size-3.5" />
+            </button>
+            <span className="text-[11px] font-medium tabular-nums px-0.5">
+              {activeIndex + 1}/{posts.length}
+            </span>
+            <button
+              type="button"
+              aria-label="下一篇"
+              onClick={goNext}
+              className="p-0.5 rounded-full hover:bg-white/20 transition-colors"
+            >
+              <ChevronRight className="size-3.5" />
+            </button>
+          </div>
         )}
-      </VStack>
+
+        {/* Top-left subtle container dots */}
+        {canNavigate && (
+          <div className="absolute top-3.5 left-3.5 z-10 flex items-center gap-1.5">
+            {posts.map((p, idx) => (
+              <button
+                key={p.id}
+                type="button"
+                aria-label={`切换到第 ${idx + 1} 篇`}
+                onClick={() => setActiveIndex(idx)}
+                className={`h-1.5 rounded-full transition-all shadow-sm ${idx === activeIndex
+                    ? "w-5 bg-white"
+                    : "w-1.5 bg-white/55 hover:bg-white/85"
+                  }`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </Card>
   );
 }
@@ -241,9 +187,9 @@ function ContainerPostList({
   const posts = card.posts || [];
 
   return (
-    <Card padding={0} className="h-full overflow-hidden">
-      <VStack gap={0} height="100%" justify="between" width="100%">
-        <VStack gap={0} width="100%">
+    <Card padding={0} className="h-full min-h-0 overflow-hidden">
+      <VStack gap={0} height="100%" justify="between" width="100%" className="min-h-0">
+        <VStack gap={0} width="100%" className="min-h-0 flex-1 overflow-hidden">
           <HStack
             justify="between"
             vAlign="center"
@@ -281,7 +227,7 @@ function ContainerPostList({
 
           <Divider />
 
-          <VStack paddingBlock={2} paddingInline={2} width="100%">
+          <VStack paddingBlock={2} paddingInline={2} width="100%" isScrollable className="min-h-0 flex-1">
             <List density="compact" hasDividers edge="padded">
               {posts.map((post) => (
                 <ListItem
@@ -322,64 +268,6 @@ function SingleActivityTile({
 }) {
   const fallback = getFallbackCover(card.postId || index + 1);
 
-  if (variant === "side") {
-    return (
-      <NextLink
-        href={card.href || "#"}
-        className="group block h-full no-underline rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-      >
-        <Card
-          padding={0}
-          className="h-full overflow-hidden transition-shadow duration-200 group-hover:shadow-md"
-        >
-          <div className="grid grid-cols-12 h-full items-stretch">
-            <div className="col-span-5 h-full min-h-[140px] overflow-hidden bg-[var(--color-background-muted)]">
-              <CoverImage
-                src={card.imgUrl || undefined}
-                fallbackSrc={fallback}
-                alt={card.title}
-                width={480}
-                height={320}
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-              />
-            </div>
-            <VStack
-              gap={2}
-              padding={4}
-              justify="between"
-              className="col-span-7 min-w-0"
-            >
-              <VStack gap={1.5} width="100%">
-                <Heading level={3} maxLines={2} className="w-full min-w-0">
-                  {card.title}
-                </Heading>
-                {card.description ? (
-                  <Text
-                    type="supporting"
-                    color="secondary"
-                    maxLines={2}
-                    display="block"
-                    as="p"
-                  >
-                    {card.description}
-                  </Text>
-                ) : null}
-              </VStack>
-              <Text
-                type="supporting"
-                color="secondary"
-                className="inline-flex items-center gap-1"
-              >
-                {card.actionName || "开始探索"}
-                <Icon icon="chevronRight" size="xsm" />
-              </Text>
-            </VStack>
-          </div>
-        </Card>
-      </NextLink>
-    );
-  }
-
   return (
     <NextLink
       href={card.href || "#"}
@@ -387,54 +275,32 @@ function SingleActivityTile({
     >
       <Card
         padding={0}
-        className="h-full overflow-hidden transition-shadow duration-200 group-hover:shadow-md"
+        className="h-full min-h-0 overflow-hidden transition-shadow duration-200 group-hover:shadow-md"
       >
-        <VStack gap={0} height="100%" justify="between" width="100%">
-          <AspectRatio ratio={16 / 9} fit="cover">
-            <CoverImage
-              src={card.imgUrl || undefined}
-              fallbackSrc={fallback}
-              alt={card.title}
-              width={variant === "featured" ? 960 : 480}
-              height={variant === "featured" ? 540 : 270}
-              priority={variant === "featured"}
-              className="transition-transform duration-300 group-hover:scale-[1.03]"
-            />
-          </AspectRatio>
-          <VStack gap={2} padding={variant === "featured" ? 5 : 4} width="100%">
-            <HStack justify="between" vAlign="center" gap={3} width="100%">
-              <Heading
-                level={variant === "featured" ? 2 : 4}
-                maxLines={1}
-                className="min-w-0 flex-1 truncate"
-              >
-                {card.title}
-              </Heading>
-              {variant === "featured" && (
-                <Text
-                  type="supporting"
-                  color="secondary"
-                  className="shrink-0 inline-flex items-center gap-1"
-                >
-                  {card.actionName || "开始探索"}
-                  <Icon icon="chevronRight" size="xsm" />
-                </Text>
-              )}
-            </HStack>
-            {card.description ? (
-              <Text
-                type={variant === "featured" ? "body" : "supporting"}
-                color="secondary"
-                maxLines={variant === "featured" ? 2 : 1}
-                display="block"
-                as="p"
-                className={variant === "compact" ? "w-full min-w-0 truncate" : undefined}
-              >
-                {card.description}
-              </Text>
-            ) : null}
-          </VStack>
-        </VStack>
+        <div
+          className={`relative w-full h-full overflow-hidden bg-[var(--color-background-muted)] ${variant === "featured"
+              ? "aspect-[16/10] lg:aspect-auto"
+              : variant === "side"
+                ? "aspect-[16/9] lg:aspect-auto"
+                : "aspect-[16/9]"
+            }`}
+        >
+          <CoverImage
+            src={card.imgUrl || undefined}
+            fallbackSrc={fallback}
+            alt={card.title}
+            width={variant === "featured" ? 960 : 640}
+            height={variant === "featured" ? 600 : 360}
+            priority={variant === "featured"}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          />
+          <ImageOverlayContent
+            title={card.title}
+            description={card.description}
+            actionName={card.actionName || "开始探索"}
+            size={variant === "featured" ? "lg" : variant === "side" ? "md" : "sm"}
+          />
+        </div>
       </Card>
     </NextLink>
   );
@@ -468,19 +334,24 @@ export function EvergreenHeroCollage({
 
   return (
     <VStack gap={4} width="100%">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch w-full">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch w-full lg:h-[clamp(340px,calc(100dvh-280px),480px)]">
         <div
           className={
-            sideCards.length > 0 ? "lg:col-span-7 h-full" : "lg:col-span-12 h-full"
+            sideCards.length > 0
+              ? "lg:col-span-7 h-full min-h-0"
+              : "lg:col-span-12 h-full min-h-0"
           }
         >
           {renderContainer(primary, "featured", 0)}
         </div>
 
         {sideCards.length > 0 && (
-          <div className="lg:col-span-5 grid grid-cols-1 gap-4 h-full">
+          <div
+            className={`lg:col-span-5 grid grid-cols-1 gap-4 h-full min-h-0 ${sideCards.length === 2 ? "lg:grid-rows-2" : "lg:grid-rows-1"
+              }`}
+          >
             {sideCards.map((card, idx) => (
-              <div key={card.id} className="h-full">
+              <div key={card.id} className="h-full min-h-0">
                 {renderContainer(card, "side", idx + 1)}
               </div>
             ))}

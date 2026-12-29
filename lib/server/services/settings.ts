@@ -102,7 +102,7 @@ export const getActivityCards = unstable_cache(async (): Promise<ActivityCardDat
     };
   });
 }, ['activity_cards'], {
-  tags: ['activity_cards', 'posts']
+  tags: ['settings_activity_cards', 'activity_cards', 'posts']
 });
 
 export const getNavContent = unstable_cache(

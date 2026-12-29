@@ -16,6 +16,7 @@ import { AspectRatio } from "@astryxdesign/core/AspectRatio";
 
 import { BaseAutocomplete } from "@/components/Base/Autocomplete";
 import { CoverImage } from "@/components/CoverImage";
+import { PostPicker, type PostPickerItem } from "@/components/Admin/PostPicker";
 import { PostContext } from "@/contexts/post";
 import { TagsContext } from "@/contexts/tags";
 import { getPost } from "@/lib/server/posts";
@@ -461,29 +462,41 @@ function SlugSetting({
 function TocSetting({
   postId,
   initialToc,
+  initialPosts,
 }: {
   postId: string;
   initialToc: string;
+  initialPosts?: PostPickerItem[];
 }) {
   const formRef = useRef<HTMLFormElement>(null);
-  const [toc, setToc] = useState(initialToc);
+  const [selectedIds, setSelectedIds] = useState<number[]>(() =>
+    initialToc
+      .split(",")
+      .map((s) => parseInt(s.trim(), 10))
+      .filter((n) => Number.isFinite(n) && n > 0)
+  );
   const [saving, setSaving] = useState(false);
+  const serializedToc = selectedIds.join(",");
 
   return (
     <VStack gap={3} width="100%">
       <form ref={formRef} className="w-full">
-        <TextInput
-          label="文章 ID（以逗号分隔）"
-          placeholder="例如：12,34,56"
-          value={toc}
-          onChange={(val) => setToc(val)}
-          width="100%"
+        <PostPicker
+          label="选择并排序目录文章"
+          description={
+            selectedIds.length > 0
+              ? `共 ${selectedIds.length} 篇章节`
+              : "搜索文章标题或 ID 添加到知识库目录"
+          }
+          value={selectedIds}
+          onChange={setSelectedIds}
+          initialPosts={initialPosts}
         />
         <input
           type="hidden"
           id="toc"
           name="toc"
-          value={toc}
+          value={serializedToc}
           data-original-value={initialToc}
           readOnly
         />
@@ -547,8 +560,17 @@ export default function Settings() {
         <SlugSetting postId={String(post.id)} initialSlug={post.slug || ""} />
       </SettingCard>
 
-      <SettingCard title="知识库目录" description="选择要包含在目录中的文章 ID">
-        <TocSetting postId={String(post.id)} initialToc={initialToc} />
+      <SettingCard title="知识库目录" description="搜索并排序要包含在目录中的文章">
+        <TocSetting
+          postId={String(post.id)}
+          initialToc={initialToc}
+          initialPosts={(post.posts || []).map((p: any) => ({
+            id: p.id,
+            title: p.title,
+            slug: p.slug,
+            type: p.type,
+          }))}
+        />
       </SettingCard>
 
       <SettingCard

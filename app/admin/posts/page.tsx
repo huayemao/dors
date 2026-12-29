@@ -12,21 +12,32 @@ import { PaginateOptions } from "@/lib/paginator";
 import Pagination from "@/components/Pagination";
 import { PostSearch } from "@/components/PostSearch";
 import { PostsTable } from "./PostsTable";
+import { PostTypeTabs } from "./PostTypeTabs";
 
-type SearchParams = Promise<PaginateOptions & { search?: string }>;
+type SearchParams = Promise<
+  PaginateOptions & { search?: string; type?: string }
+>;
 
 export default async function PostsPage(props: {
   searchParams: SearchParams;
 }) {
   const searchParams = await props.searchParams;
-  const posts = await getPosts({
+  const activeType = searchParams.type || "all";
+  const queryOptions = {
     ...searchParams,
     includeHiddenCategories: true,
-  });
-  const pageCount = await getPageCount({
-    ...searchParams,
-    includeHiddenCategories: true,
-  });
+    ...(activeType !== "all" ? { type: activeType as any } : {}),
+  };
+
+  const [posts, pageCount] = await Promise.all([
+    getPosts(queryOptions),
+    getPageCount(queryOptions),
+  ]);
+
+  const createHref =
+    activeType !== "all"
+      ? `/admin/posts/create?type=${encodeURIComponent(activeType)}`
+      : "/admin/posts/create";
 
   return (
     <VStack gap={5} width="100%" maxWidth={1280}>
@@ -34,7 +45,7 @@ export default async function PostsPage(props: {
         <VStack gap={1} hAlign="start">
           <Heading level={1}>文章管理</Heading>
           <Text type="supporting" color="secondary">
-            检索、编辑并维护站点中的所有文章、知识库与页面
+            检索、编辑并维护站点中的所有文章、知识库、小工具与页面
           </Text>
         </VStack>
 
@@ -45,13 +56,13 @@ export default async function PostsPage(props: {
             variant="secondary"
             href="/admin/posts/create?type=tool"
           />
-          <Button
-            label="创建文章"
-            variant="primary"
-            href="/admin/posts/create"
-          />
+          <Button label="创建内容" variant="primary" href={createHref} />
         </HStack>
       </HStack>
+
+      <Suspense>
+        <PostTypeTabs activeType={activeType} />
+      </Suspense>
 
       <Card padding={0}>
         <VStack gap={0} width="100%">

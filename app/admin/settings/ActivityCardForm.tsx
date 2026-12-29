@@ -28,6 +28,7 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 
 import ActivityCard from "@/components/ActivityCard";
 import { CoverImage } from "@/components/CoverImage";
+import { PostPicker } from "@/components/Admin/PostPicker";
 import { getActivityCardsFromSettingValue } from "@/lib/isomorphic/getActivityCards";
 import { ActivityCardEntity } from "./activityCardContext";
 import { simpleHash } from "./simpleHash";
@@ -482,10 +483,10 @@ function ActivityCardEditorForm({
   const [postIdInput, setPostIdInput] = useState(
     initial.postId ? String(initial.postId) : ""
   );
-  const [postIdsInput, setPostIdsInput] = useState(
-    Array.isArray(initial.postIds) && initial.postIds.length > 0
-      ? initial.postIds.join(", ")
-      : ""
+  const [selectedPostIds, setSelectedPostIds] = useState<number[]>(
+    Array.isArray(initial.postIds)
+      ? initial.postIds.filter((n) => Number.isFinite(n) && n > 0)
+      : []
   );
   const [displayMode, setDisplayMode] = useState<"carousel" | "list">(
     initial.displayMode === "list" ? "list" : "carousel"
@@ -543,13 +544,11 @@ function ActivityCardEditorForm({
       return;
     }
 
-    const parsedPostIds = parsePostIdsInput(postIdsInput);
-
     onSave({
       ...formData,
       title,
       postId: parsedPostId,
-      postIds: parsedPostIds,
+      postIds: selectedPostIds,
       displayMode,
       actionName: formData.actionName?.trim() || "开始探索",
       id: initial.id || simpleHash(`${parsedPostId}-${title}-${Date.now()}`),
@@ -639,25 +638,15 @@ function ActivityCardEditorForm({
       <Divider />
 
       <VStack gap={3} width="100%">
-        <Text type="label" color="secondary">
-          容器文章设置（可选）
-        </Text>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
-          <TextInput
-            label="包含的文章 ID（逗号分隔）"
-            placeholder="例如：12, 34, 56"
-            value={postIdsInput}
-            onChange={(val) => setPostIdsInput(val)}
-            description={
-              parsePostIdsInput(postIdsInput).length > 0
-                ? `已指定 ${parsePostIdsInput(postIdsInput).length} 篇文章，将作为容器展示`
-                : "留空时按单张卡片展示"
-            }
-            width="100%"
-          />
+        <HStack justify="between" vAlign="center" wrap="wrap" gap={2} width="100%">
+          <Text type="label" color="secondary">
+            容器文章设置（可选）
+          </Text>
           <Selector
             label="展示方式"
-            width="100%"
+            isLabelHidden
+            size="sm"
+            width={140}
             value={displayMode}
             onChange={(val) =>
               setDisplayMode(val === "list" ? "list" : "carousel")
@@ -667,7 +656,18 @@ function ActivityCardEditorForm({
               { value: "list", label: "标题平铺" },
             ]}
           />
-        </div>
+        </HStack>
+
+        <PostPicker
+          label="添加并排序容器内的文章"
+          description={
+            selectedPostIds.length > 0
+              ? `已选择 ${selectedPostIds.length} 篇文章，保存后按此顺序展示`
+              : "留空时按单张卡片展示"
+          }
+          value={selectedPostIds}
+          onChange={setSelectedPostIds}
+        />
       </VStack>
 
       <Divider />
