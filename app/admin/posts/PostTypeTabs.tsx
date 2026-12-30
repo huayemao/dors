@@ -7,6 +7,7 @@ export const POST_TYPE_TABS = [
   { label: "全部", value: "all" },
   { label: "文章", value: "normal" },
   { label: "知识库", value: "book" },
+  { label: "数据表", value: "database" },
   { label: "小工具", value: "tool" },
   { label: "页面", value: "page" },
   { label: "合集", value: "collection" },

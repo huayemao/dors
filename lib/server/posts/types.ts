@@ -30,7 +30,14 @@ declare global {
   }
 }
 
-export type PostType = "collection" | "normal" | "diary-collection" | "page" | "book";
+export type PostType =
+  | "collection"
+  | "normal"
+  | "diary-collection"
+  | "page"
+  | "book"
+  | "tool"
+  | "database";
 
 export type getPostOptions = PaginateOptions & {
   tagId?: number;

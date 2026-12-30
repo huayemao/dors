@@ -26,6 +26,7 @@ import { TextTool } from "@/components/MiniTools/TextTool";
 import { CopyButton } from "@/components/MiniTools/CopyButton";
 import { HtmlTool } from "@/components/MiniTools/HtmlTool";
 import { ToolCard } from "@/components/MiniTools/ToolCard";
+import { NavDirectory } from "@/components/NavDirectory";
 
 // Helper to generate unique heading ids
 const getHeading = (Tag: keyof JSX.IntrinsicElements) => {
@@ -106,6 +107,7 @@ export const components = {
     );
   },
   NavList: NavList,
+  NavDirectory,
   div: (props) => {
     const { className, children, ...rest } = props;
 

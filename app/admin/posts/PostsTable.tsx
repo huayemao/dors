@@ -25,6 +25,7 @@ type AdminPostRow = {
 const TYPE_LABELS: Record<string, string> = {
   normal: "文章",
   book: "知识库",
+  database: "数据表",
   tool: "小工具",
   page: "页面",
   collection: "合集",
@@ -89,7 +90,7 @@ export function PostsTable({ posts }: { posts: AdminPostRow[] }) {
           variant={
             row.type === "book"
               ? "info"
-              : row.type === "tool"
+              : row.type === "tool" || row.type === "database"
                 ? "success"
                 : "neutral"
           }

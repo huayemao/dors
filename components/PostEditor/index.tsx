@@ -15,7 +15,7 @@ import {
   createBrowserRouter,
   useNavigate,
 } from "react-router-dom";
-import { ExternalLink, Lock, Settings, TimerReset } from "lucide-react";
+import { Code2, ExternalLink, Lock, Settings, Table2, TimerReset } from "lucide-react";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
@@ -23,10 +23,19 @@ import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Divider } from "@astryxdesign/core/Divider";
+import {
+  ToggleButton,
+  ToggleButtonGroup,
+} from "@astryxdesign/core/ToggleButton";
 
 import { CategoriesContext } from "@/contexts/categories";
 import { getPost } from "@/lib/server/posts";
 import { getDateForDateTimeInput } from "@/lib/utils";
+import { DatabaseView } from "@/components/Database/DatabaseView";
+import {
+  createDefaultDatabaseDocument,
+  serializeDatabaseToMarkdown,
+} from "@/lib/isomorphic/database";
 import SettingsComponent from "./Settings";
 import { AddAction, addActionRoutes } from "./AddAction";
 import { withModal } from "./withModal";
@@ -40,6 +49,7 @@ const POST_TYPE_OPTIONS = [
   { label: "月度随记", value: "diary-collection" },
   { label: "页面", value: "page" },
   { label: "知识库", value: "book" },
+  { label: "数据表", value: "database" },
   { label: "小工具", value: "tool" },
 ];
 
@@ -98,9 +108,18 @@ export function PostEditorContent({
 
   const [categoryId, setCategoryId] = useState(initialCategoryId);
   const [postType, setPostType] = useState(initialPostType);
+  const [databaseEditorMode, setDatabaseEditorMode] = useState<"visual" | "raw">(
+    "visual"
+  );
   const [reserveUpdateTime, setReserveUpdateTime] = useState(false);
   const [isProtected, setProtected] = useState(post?.protected || false);
-  const [content, setContent] = useState(post?.content || "");
+  const [content, setContent] = useState(() => {
+    if (post?.content) return post.content;
+    if (initialPostType === "database") {
+      return serializeDatabaseToMarkdown(createDefaultDatabaseDocument());
+    }
+    return "";
+  });
   const [saving, setSaving] = useState(false);
   const growWrapRef = useRef<HTMLDivElement>(null);
 
@@ -144,7 +163,11 @@ export function PostEditorContent({
     <>
       <form
         id="post_form"
-        className="w-full max-w-4xl mx-auto"
+        className={
+          postType === "database"
+            ? "w-full max-w-6xl mx-auto"
+            : "w-full max-w-4xl mx-auto"
+        }
         action={post ? "/api/updatePost" : "/api/createPost"}
         method="POST"
         onSubmit={handleOnSubmit}
@@ -185,7 +208,16 @@ export function PostEditorContent({
                   options={POST_TYPE_OPTIONS}
                   value={postType}
                   onChange={(val) => {
-                    if (val) setPostType(val);
+                    if (val) {
+                      setPostType(val);
+                      if (val === "database" && !content.trim()) {
+                        setContent(
+                          serializeDatabaseToMarkdown(
+                            createDefaultDatabaseDocument()
+                          )
+                        );
+                      }
+                    }
                   }}
                 />
                 <input
@@ -294,24 +326,73 @@ export function PostEditorContent({
 
               <Divider />
 
-              <div ref={growWrapRef} className="grow-wrap w-full min-h-[52vh]">
-                <textarea
-                  id="content"
-                  name="content"
-                  rows={16}
-                  placeholder="开始书写正文（支持 Markdown / MDX）…"
-                  value={content}
-                  data-original-value={post?.content || ""}
-                  onChange={(e) => {
-                    const nextVal = e.currentTarget.value;
-                    setContent(nextVal);
-                    if (growWrapRef.current) {
-                      growWrapRef.current.dataset.replicatedValue = nextVal;
+              {postType === "database" && (
+                <HStack justify="between" vAlign="center" wrap="wrap" gap={2} width="100%">
+                  <ToggleButtonGroup
+                    type="single"
+                    label="编辑模式"
+                    size="sm"
+                    value={databaseEditorMode}
+                    onChange={(val) => {
+                      if (val === "visual" || val === "raw") {
+                        setDatabaseEditorMode(val);
+                      }
+                    }}
+                  >
+                    <ToggleButton
+                      value="visual"
+                      label="可视化数据表"
+                      icon={<Table2 className="size-3.5" />}
+                    />
+                    <ToggleButton
+                      value="raw"
+                      label="原始 Markdown"
+                      icon={<Code2 className="size-3.5" />}
+                    />
+                  </ToggleButtonGroup>
+                </HStack>
+              )}
+
+              {postType === "database" && databaseEditorMode === "visual" ? (
+                <VStack width="100%" gap={2}>
+                  <DatabaseView
+                    initialContent={content}
+                    editable
+                    onContentChange={(nextMd) => setContent(nextMd)}
+                  />
+                  <textarea
+                    id="content"
+                    name="content"
+                    value={content}
+                    data-original-value={post?.content || ""}
+                    onChange={(e) => setContent(e.currentTarget.value)}
+                    className="hidden"
+                  />
+                </VStack>
+              ) : (
+                <div ref={growWrapRef} className="grow-wrap w-full min-h-[52vh]">
+                  <textarea
+                    id="content"
+                    name="content"
+                    rows={16}
+                    placeholder={
+                      postType === "database"
+                        ? "粘贴或编辑标准 Markdown 表格数据…"
+                        : "开始书写正文（支持 Markdown / MDX）…"
                     }
-                  }}
-                  className="w-full border-0 bg-transparent px-0 font-mono text-[15px] leading-relaxed text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)]/60 focus:outline-none focus:ring-0"
-                />
-              </div>
+                    value={content}
+                    data-original-value={post?.content || ""}
+                    onChange={(e) => {
+                      const nextVal = e.currentTarget.value;
+                      setContent(nextVal);
+                      if (growWrapRef.current) {
+                        growWrapRef.current.dataset.replicatedValue = nextVal;
+                      }
+                    }}
+                    className="w-full border-0 bg-transparent px-0 font-mono text-[15px] leading-relaxed text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)]/60 focus:outline-none focus:ring-0"
+                  />
+                </div>
+              )}
             </VStack>
           </Card>
 

@@ -10,6 +10,7 @@ import Prose from "@/components/Base/Prose";
 import { Footer } from "@/components/Footer";
 import Post from "@/components/Post";
 import { PostLangSync } from "@/components/Post/PostLangSync";
+import { DatabaseView } from "@/components/Database/DatabaseView";
 import { getPostLang } from "@/lib/isomorphic/postLocale";
 
 const isNoteCollection = (str: any) => {
@@ -35,6 +36,35 @@ export async function renderPost(post: Awaited<ReturnType<typeof getPost>>) {
     return redirect("/notes/" + post.id);
   }
 
+  if (post.type === "database") {
+    const lang = getPostLang(post.meta);
+    const category = post.posts_category_links?.[0]?.categories || null;
+    return (
+      <>
+        <PostLangSync lang={lang} />
+        <Section variant="transparent" paddingBlock={8} paddingInline={4}>
+          <Center axis="horizontal">
+            <VStack width="100%" maxWidth={1280} className="min-w-0">
+              <DatabaseView
+                postId={post.id}
+                title={post.title}
+                excerpt={post.excerpt}
+                coverImage={post.cover_image}
+                category={category ? { id: category.id, name: category.name } : null}
+                updatedAt={post.updated_at}
+                tags={(post.tags || [])
+                  .filter((t): t is NonNullable<typeof t> => Boolean(t))
+                  .map((t) => ({ id: t.id, name: t.name }))}
+                initialContent={post.content || ""}
+              />
+            </VStack>
+          </Center>
+        </Section>
+        <Footer />
+      </>
+    );
+  }
+
   if (post.type == "page") {
     const { content } = await parseMDX(post);
     const lang = getPostLang(post.meta);
@@ -43,7 +73,7 @@ export async function renderPost(post: Awaited<ReturnType<typeof getPost>>) {
         <PostLangSync lang={lang} />
         <Section variant="transparent" paddingBlock={10} paddingInline={6}>
           <Center axis="horizontal">
-            <VStack width="100%" maxWidth={1040}>
+            <VStack width="100%" maxWidth={1280}>
               <Prose content={content} className="max-w-full" />
             </VStack>
           </Center>

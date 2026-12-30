@@ -11,7 +11,6 @@ import { RevalidateButton } from "./RevalidateButton";
 import { ActivityCardForm } from "./ActivityCardForm";
 import { FooterForm } from "./FooterForm";
 import { SettingsTabs } from "./SettingsTabs";
-import { NavContentForm } from "./NavContentForm";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +20,6 @@ const TABS = [
   { label: "应用台", value: "navigation" },
   { label: "常青圃卡片", value: "activity-cards" },
   { label: "页脚设置", value: "footer" },
-  { label: "导航页内容", value: "nav-content" },
   { label: "原始数据", value: "raw-data" },
 ];
 
@@ -33,10 +31,6 @@ export default async function AdminSettingsPage(props: {
   const settings = await prisma.settings.findMany({});
 
   const activeTab = searchParams.tab || "cache";
-  const navContentSetting = settings.find(
-    (e) => e.key === "nav_content_post_id"
-  )?.value as number[] | undefined;
-  const navPostId = String(navContentSetting?.[0] ?? "");
 
   return (
     <VStack gap={5} width="100%" maxWidth={1200}>
@@ -91,12 +85,6 @@ export default async function AdminSettingsPage(props: {
             <Heading level={3}>页脚配置</Heading>
             <FooterForm settings={settings} />
           </VStack>
-        </Card>
-      )}
-
-      {activeTab === "nav-content" && (
-        <Card padding={6} maxWidth={480}>
-          <NavContentForm initialValue={navPostId} />
         </Card>
       )}
 

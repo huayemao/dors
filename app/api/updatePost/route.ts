@@ -102,6 +102,13 @@ export async function POST(request: Request) {
     revalidatePath("/(content)/posts/" + post.id);
   }
 
+  if (post.slug) {
+    revalidatePath("/" + post.slug);
+  }
+  if (res.slug && res.slug !== post.slug) {
+    revalidatePath("/" + res.slug);
+  }
+
 
   if (request.headers.get("accept") === "application/json") {
     return new NextResponse(
