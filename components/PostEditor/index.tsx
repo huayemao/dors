@@ -121,7 +121,41 @@ export function PostEditorContent({
     return "";
   });
   const [saving, setSaving] = useState(false);
-  const growWrapRef = useRef<HTMLDivElement>(null);
+  const contentTextareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const syncTextareaHeight = () => {
+    const el = contentTextareaRef.current;
+    if (!el) return;
+
+    // Save scroll positions of window and any scrollable ancestors (e.g. AppShell main pane)
+    // so temporarily setting height="auto" never causes the page to jump to the top.
+    const winScrollX = window.scrollX;
+    const winScrollY = window.scrollY;
+    const ancestorScrolls: Array<{ node: HTMLElement; top: number; left: number }> = [];
+    let parent = el.parentElement;
+    while (parent) {
+      if (parent.scrollTop > 0 || parent.scrollLeft > 0) {
+        ancestorScrolls.push({
+          node: parent,
+          top: parent.scrollTop,
+          left: parent.scrollLeft,
+        });
+      }
+      parent = parent.parentElement;
+    }
+
+    el.style.height = "auto";
+    const nextHeight = Math.max(el.scrollHeight + 12, 420);
+    el.style.height = `${nextHeight}px`;
+
+    for (const item of ancestorScrolls) {
+      item.node.scrollTop = item.top;
+      item.node.scrollLeft = item.left;
+    }
+    if (window.scrollX !== winScrollX || window.scrollY !== winScrollY) {
+      window.scrollTo(winScrollX, winScrollY);
+    }
+  };
 
   const categoryOptions = useMemo(
     () =>
@@ -154,10 +188,15 @@ export function PostEditorContent({
   }, []);
 
   useLayoutEffect(() => {
-    if (growWrapRef.current) {
-      growWrapRef.current.dataset.replicatedValue = content;
-    }
-  }, [content]);
+    syncTextareaHeight();
+  }, [content, postType, databaseEditorMode]);
+
+  useEffect(() => {
+    window.addEventListener("resize", syncTextareaHeight);
+    return () => {
+      window.removeEventListener("resize", syncTextareaHeight);
+    };
+  }, []);
 
   return (
     <>
@@ -370,28 +409,23 @@ export function PostEditorContent({
                   />
                 </VStack>
               ) : (
-                <div ref={growWrapRef} className="grow-wrap w-full min-h-[52vh]">
-                  <textarea
-                    id="content"
-                    name="content"
-                    rows={16}
-                    placeholder={
-                      postType === "database"
-                        ? "粘贴或编辑标准 Markdown 表格数据…"
-                        : "开始书写正文（支持 Markdown / MDX）…"
-                    }
-                    value={content}
-                    data-original-value={post?.content || ""}
-                    onChange={(e) => {
-                      const nextVal = e.currentTarget.value;
-                      setContent(nextVal);
-                      if (growWrapRef.current) {
-                        growWrapRef.current.dataset.replicatedValue = nextVal;
-                      }
-                    }}
-                    className="w-full border-0 bg-transparent px-0 font-mono text-[15px] leading-relaxed text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)]/60 focus:outline-none focus:ring-0"
-                  />
-                </div>
+                <textarea
+                  ref={contentTextareaRef}
+                  id="content"
+                  name="content"
+                  rows={18}
+                  placeholder={
+                    postType === "database"
+                      ? "粘贴或编辑标准 Markdown 表格数据…"
+                      : "开始书写正文（支持 Markdown / MDX）…"
+                  }
+                  value={content}
+                  data-original-value={post?.content || ""}
+                  onChange={(e) => {
+                    setContent(e.currentTarget.value);
+                  }}
+                  className="w-full min-h-[52vh] resize-y overflow-y-auto border-0 bg-transparent px-0 font-mono text-[15px] leading-relaxed text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)]/60 focus:outline-none focus:ring-0"
+                />
               )}
             </VStack>
           </Card>
