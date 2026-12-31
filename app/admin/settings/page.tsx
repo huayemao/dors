@@ -33,7 +33,11 @@ export default async function AdminSettingsPage(props: {
   const activeTab = searchParams.tab || "cache";
 
   return (
-    <VStack gap={5} width="100%" maxWidth={1200}>
+    <VStack
+      gap={5}
+      width="100%"
+      maxWidth={activeTab === "activity-cards" ? 1440 : 1200}
+    >
       <VStack gap={1} hAlign="start">
         <Heading level={1}>站点设置</Heading>
         <Text type="supporting" color="secondary">

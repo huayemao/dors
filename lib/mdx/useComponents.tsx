@@ -27,6 +27,9 @@ import { CopyButton } from "@/components/MiniTools/CopyButton";
 import { HtmlTool } from "@/components/MiniTools/HtmlTool";
 import { ToolCard } from "@/components/MiniTools/ToolCard";
 import { NavDirectory } from "@/components/NavDirectory";
+import { AttachmentCard } from "@/components/MDX/AttachmentCard";
+import { VideoCard } from "@/components/MDX/VideoCard";
+import { SocialCard } from "@/components/MDX/SocialCard";
 
 // Helper to generate unique heading ids
 const getHeading = (Tag: keyof JSX.IntrinsicElements) => {
@@ -115,7 +118,60 @@ export const components = {
       return <div {...props} />;
     }
 
-    const directiveType = String(props["data-remark-directive"] || "note");
+    const directiveType = String(props["data-remark-directive"] || "note").toLowerCase();
+
+    if (directiveType === "attachment") {
+      return (
+        <AttachmentCard
+          name={props["data-name"] || props["data-label"] || props["data-title"]}
+          url={props["data-url"] || props["data-href"] || props["data-src"]}
+          size={props["data-size"]}
+          type={props["data-type"]}
+          desc={props["data-desc"] || props["data-description"]}
+        >
+          {children}
+        </AttachmentCard>
+      );
+    }
+
+    if (directiveType === "video") {
+      return (
+        <VideoCard
+          title={props["data-title"] || props["data-label"]}
+          src={props["data-src"]}
+          url={props["data-url"] || props["data-href"]}
+          bvid={props["data-bvid"]}
+          poster={props["data-poster"] || props["data-cover"]}
+          duration={props["data-duration"]}
+          platform={props["data-platform"]}
+          aspect={props["data-aspect"]}
+          desc={props["data-desc"] || props["data-description"]}
+        >
+          {children}
+        </VideoCard>
+      );
+    }
+
+    if (directiveType === "social") {
+      return (
+        <SocialCard
+          label={props["data-label"]}
+          author={props["data-author"]}
+          handle={props["data-handle"]}
+          title={props["data-title"]}
+          url={props["data-url"] || props["data-href"]}
+          platform={props["data-platform"]}
+          avatar={props["data-avatar"]}
+          image={props["data-image"] || props["data-cover"]}
+          date={props["data-date"]}
+          stats={props["data-stats"]}
+          desc={props["data-desc"] || props["data-description"]}
+        >
+          {children}
+        </SocialCard>
+      );
+    }
+
     const accentBorderMap: Record<string, string> = {
       info: "border-l-4 border-l-sky-500/70",
       warning: "border-l-4 border-l-amber-500/80",
@@ -134,6 +190,9 @@ export const components = {
   },
   DictEntry: DictEntry,
   ActivityCard,
+  AttachmentCard,
+  VideoCard,
+  SocialCard,
   TextTool,
   CopyButton,
   HtmlTool,

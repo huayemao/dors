@@ -78,6 +78,21 @@ export async function POST(request: Request) {
     const groupIdStr = formData.get("groupId") as string;
     const groupId = groupIdStr ? parseInt(groupIdStr, 10) : undefined;
     const uploadedFiles = await processFileUpload(files, uploadOriginal, groupId);
+    const accept = request.headers.get("accept") || "";
+    if (accept.includes("application/json")) {
+      return Response.json({
+        files: uploadedFiles.map((file) => ({
+          id: file.id,
+          name: file.name,
+          displayName: file.displayName,
+          mimeType: file.mimeType,
+          size: Number(file.size || BigInt(0)),
+          url: encodeURI(`/api/files/${file.name}`),
+          markdown: file.markdown,
+        })),
+      });
+    }
+
     const markdown = uploadedFiles.map(file => file.markdown);
 
     return new Response(markdown.join("\n"), {

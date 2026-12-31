@@ -91,8 +91,6 @@ async function parseMDX(
     }
 
     const list: PluggableList = [
-      // myRemarkPlugin,
-
       //@ts-ignore
       remarkGfm,
       //@ts-ignore
@@ -100,11 +98,6 @@ async function parseMDX(
       remarkDirective,
       directiveAdapterPlugin,
     ];
-
-    if (post.content?.includes(":::")) {
-      list.unshift(remarkDirective);
-      list.unshift(directiveAdapterPlugin);
-    }
 
     if (post.content?.includes("```")) {
       const langs = extractLangsFromMDX(post.content);

@@ -3,8 +3,16 @@ import { unstable_cache } from "next/cache";
 import { getActivityCardsFromSettingValue } from "@/lib/isomorphic/getActivityCards";
 import { getNavResourceItems } from "@/lib/isomorphic/getNavResourceItems";
 import { getDateString } from "@/lib/utils";
+import {
+  type ActivityCardConfig,
+  type EvergreenBlockType,
+  resolveBlockType,
+  normalizeColSpan,
+  normalizeRowSpan,
+} from "@/lib/isomorphic/evergreen";
 
 export type ActivityCardDisplayMode = "carousel" | "list";
+export type { ActivityCardConfig, EvergreenBlockType };
 
 export interface ActivityCardPostItem {
   id: number;
@@ -13,18 +21,6 @@ export interface ActivityCardPostItem {
   href: string;
   cover_image?: any;
   dateLabel: string;
-}
-
-export interface ActivityCardConfig {
-  id: string;
-  postId: number;
-  title: string;
-  description: string;
-  actionName: string;
-  imgUrl?: string;
-  info?: string;
-  postIds?: number[];
-  displayMode?: ActivityCardDisplayMode;
 }
 
 export interface ActivityCardData extends ActivityCardConfig {
@@ -55,35 +51,33 @@ export const getActivityCards = unstable_cache(async (): Promise<ActivityCardDat
     )
   );
 
-  if (allPostIds.length === 0) {
-    return rawCards;
-  }
-
-  const foundPosts = await prisma.posts.findMany({
-    where: {
-      id: { in: allPostIds },
-    },
-    select: {
-      id: true,
-      title: true,
-      slug: true,
-      excerpt: true,
-      cover_image: true,
-      updated_at: true,
-      created_at: true,
-    },
-  });
-
-  const postMap = new Map<number, ActivityCardPostItem>();
-  for (const p of foundPosts) {
-    postMap.set(p.id, {
-      id: p.id,
-      title: p.title || "未命名文章",
-      excerpt: p.excerpt || "",
-      href: p.slug ? `/${p.slug}` : `/posts/${p.id}`,
-      cover_image: p.cover_image,
-      dateLabel: p.updated_at ? getDateString(p.updated_at) : "",
+  let postMap = new Map<number, ActivityCardPostItem>();
+  if (allPostIds.length > 0) {
+    const foundPosts = await prisma.posts.findMany({
+      where: {
+        id: { in: allPostIds },
+      },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        excerpt: true,
+        cover_image: true,
+        updated_at: true,
+        created_at: true,
+      },
     });
+
+    for (const p of foundPosts) {
+      postMap.set(p.id, {
+        id: p.id,
+        title: p.title || "未命名文章",
+        excerpt: p.excerpt || "",
+        href: p.slug ? `/${p.slug}` : `/posts/${p.id}`,
+        cover_image: p.cover_image,
+        dateLabel: p.updated_at ? getDateString(p.updated_at) : "",
+      });
+    }
   }
 
   return rawCards.map((card) => {
@@ -93,11 +87,17 @@ export const getActivityCards = unstable_cache(async (): Promise<ActivityCardDat
     const posts = ids
       .map((id) => postMap.get(id))
       .filter((item): item is ActivityCardPostItem => Boolean(item));
+    const blockType = resolveBlockType(card);
 
     return {
       ...card,
+      href: card.href || "#",
       postIds: ids,
-      displayMode: card.displayMode === "list" ? "list" : "carousel",
+      blockType,
+      displayMode: blockType === "post-list" ? "list" : card.displayMode === "list" ? "list" : "carousel",
+      colSpan: normalizeColSpan(card.colSpan),
+      rowSpan: normalizeRowSpan(card.rowSpan),
+      links: Array.isArray(card.links) ? card.links : [],
       posts,
     };
   });

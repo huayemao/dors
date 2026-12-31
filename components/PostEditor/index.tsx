@@ -15,7 +15,17 @@ import {
   createBrowserRouter,
   useNavigate,
 } from "react-router-dom";
-import { Code2, ExternalLink, Lock, Settings, Table2, TimerReset } from "lucide-react";
+import {
+  Code2,
+  ExternalLink,
+  Film,
+  Lock,
+  Paperclip,
+  Settings,
+  Share2,
+  Table2,
+  TimerReset,
+} from "lucide-react";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
@@ -38,6 +48,10 @@ import {
 } from "@/lib/isomorphic/database";
 import SettingsComponent from "./Settings";
 import { AddAction, addActionRoutes } from "./AddAction";
+import {
+  InsertComponentModal,
+  type InsertComponentTab,
+} from "./InsertComponentModal";
 import { withModal } from "./withModal";
 import { detectChange } from "./detectChange";
 
@@ -121,7 +135,45 @@ export function PostEditorContent({
     return "";
   });
   const [saving, setSaving] = useState(false);
+  const [insertModalOpen, setInsertModalOpen] = useState(false);
+  const [insertModalTab, setInsertModalTab] =
+    useState<InsertComponentTab>("attachment");
   const contentTextareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const openInsertModal = (tab: InsertComponentTab) => {
+    setInsertModalTab(tab);
+    setInsertModalOpen(true);
+  };
+
+  const insertMarkdownAtCursor = (snippet: string) => {
+    const el = contentTextareaRef.current;
+    const trimmedSnippet = snippet.trim();
+    if (!trimmedSnippet) return;
+
+    if (!el) {
+      setContent((prev) =>
+        prev ? `${prev.replace(/\s+$/, "")}\n\n${trimmedSnippet}\n` : `${trimmedSnippet}\n`
+      );
+      return;
+    }
+
+    const start = el.selectionStart ?? content.length;
+    const end = el.selectionEnd ?? content.length;
+    const before = content.slice(0, start);
+    const after = content.slice(end);
+    const prefix = before.length === 0 ? "" : before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
+    const suffix = after.length === 0 ? "\n" : after.startsWith("\n\n") ? "" : after.startsWith("\n") ? "\n" : "\n\n";
+    const nextContent = `${before}${prefix}${trimmedSnippet}${suffix}${after}`;
+    const nextCursor = before.length + prefix.length + trimmedSnippet.length;
+
+    setContent(nextContent);
+    requestAnimationFrame(() => {
+      if (contentTextareaRef.current) {
+        contentTextareaRef.current.focus();
+        contentTextareaRef.current.setSelectionRange(nextCursor, nextCursor);
+      }
+    });
+  };
 
   const syncTextareaHeight = () => {
     const el = contentTextareaRef.current;
@@ -287,7 +339,31 @@ export function PostEditorContent({
               </HStack>
 
               <HStack gap={1.5} vAlign="center">
-                <AddAction />
+                <IconButton
+                  size="sm"
+                  variant="secondary"
+                  label="插入附件"
+                  tooltip="插入附件卡片 (::attachment)"
+                  icon={<Paperclip className="size-4" />}
+                  onClick={() => openInsertModal("attachment")}
+                />
+                <IconButton
+                  size="sm"
+                  variant="secondary"
+                  label="插入视频卡片"
+                  tooltip="插入视频卡片 (::video)"
+                  icon={<Film className="size-4" />}
+                  onClick={() => openInsertModal("video")}
+                />
+                <IconButton
+                  size="sm"
+                  variant="secondary"
+                  label="插入社媒卡片"
+                  tooltip="插入社媒卡片 (:::social)"
+                  icon={<Share2 className="size-4" />}
+                  onClick={() => openInsertModal("social")}
+                />
+                <AddAction onOpenInsert={openInsertModal} />
 
                 {post && (
                   <>
@@ -463,6 +539,12 @@ export function PostEditorContent({
           {mdxContent}
         </VStack>
       </form>
+      <InsertComponentModal
+        isOpen={insertModalOpen}
+        initialTab={insertModalTab}
+        onClose={() => setInsertModalOpen(false)}
+        onInsert={insertMarkdownAtCursor}
+      />
       <Outlet />
     </>
   );

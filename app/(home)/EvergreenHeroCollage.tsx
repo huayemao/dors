@@ -1,23 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import NextLink from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
-import { Grid } from "@astryxdesign/core/Grid";
 import { Card } from "@astryxdesign/core/Card";
-import { AspectRatio } from "@astryxdesign/core/AspectRatio";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
-import { IconButton } from "@astryxdesign/core/IconButton";
 import { Icon } from "@astryxdesign/core/Icon";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { Link } from "@astryxdesign/core/Link";
 import { Divider } from "@astryxdesign/core/Divider";
+import { Badge } from "@astryxdesign/core/Badge";
+import { AspectRatio } from "@astryxdesign/core/AspectRatio";
 
 import { CoverImage } from "@/components/CoverImage";
 import type { ActivityCardData } from "@/lib/server/activityCards";
+import {
+  COL_SPAN_CLASSES,
+  ROW_SPAN_CLASSES,
+  getToneClasses,
+  resolveBlockType,
+  resolveGridSpan,
+  type EvergreenOverlayStyle,
+} from "@/lib/isomorphic/evergreen";
 
 function getFallbackCover(seed: number): string {
   return `/img/covers/cover-${(Math.abs(seed || 1) % 6) + 1}.svg`;
@@ -26,43 +33,59 @@ function getFallbackCover(seed: number): string {
 function ImageOverlayContent({
   title,
   description,
-  meta,
+  eyebrow,
   actionName,
   size = "md",
+  overlayStyle = "dark",
+  headingTag = "h2",
 }: {
   title: string;
   description?: string;
-  meta?: string;
+  eyebrow?: string;
   actionName?: string;
   size?: "lg" | "md" | "sm";
+  overlayStyle?: EvergreenOverlayStyle;
+  headingTag?: "h2" | "h3";
 }) {
+  const HeadingEl = headingTag;
+  const overlayBg =
+    overlayStyle === "glass"
+      ? "inset-x-3 bottom-3 rounded-xl bg-black/50 backdrop-blur-md border border-white/15 px-4 py-3"
+      : overlayStyle === "subtle"
+        ? "inset-x-0 bottom-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent px-4 pt-10 pb-3.5"
+        : "inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-5 pt-14 pb-4";
+
   return (
-    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-4 pt-12 pb-3.5 text-white transition-opacity duration-200">
+    <div
+      className={`absolute ${overlayBg} text-white transition-opacity duration-200`}
+    >
       <div className="flex flex-col gap-1 min-w-0">
-        {meta ? (
-          <span className="text-xs font-medium text-white/75 tracking-wide">
-            {meta}
+        {eyebrow ? (
+          <span className="text-[11px] font-medium text-white/80 tracking-wider uppercase">
+            {eyebrow}
           </span>
         ) : null}
 
         <div className="flex items-end justify-between gap-3 min-w-0">
           <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-            <h3
-              className={`font-semibold text-white leading-snug drop-shadow-sm ${size === "lg"
-                  ? "text-xl md:text-2xl line-clamp-1"
+            <HeadingEl
+              className={`font-semibold text-white leading-snug drop-shadow-sm m-0 ${
+                size === "lg"
+                  ? "text-xl md:text-2xl line-clamp-2"
                   : size === "md"
                     ? "text-lg line-clamp-1"
                     : "text-base line-clamp-1"
-                }`}
+              }`}
             >
               {title}
-            </h3>
+            </HeadingEl>
             {description ? (
               <p
-                className={`text-white/80 leading-snug ${size === "lg"
+                className={`text-white/80 leading-snug m-0 ${
+                  size === "lg"
                     ? "text-sm line-clamp-2"
                     : "text-xs line-clamp-1"
-                  }`}
+                }`}
               >
                 {description}
               </p>
@@ -90,9 +113,26 @@ function ContainerCarousel({
 }) {
   const posts = card.posts || [];
   const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
   const current = posts[activeIndex] || posts[0];
 
-  if (!current) return null;
+  useEffect(() => {
+    if (!card.autoPlay || posts.length <= 1 || paused) return;
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % posts.length);
+    }, 5200);
+    return () => clearInterval(timer);
+  }, [card.autoPlay, posts.length, paused]);
+
+  if (!current) {
+    return (
+      <SingleActivityTile
+        card={card}
+        size={featured ? "lg" : "md"}
+        index={0}
+      />
+    );
+  }
 
   const canNavigate = posts.length > 1;
   const goPrev = () =>
@@ -100,10 +140,18 @@ function ContainerCarousel({
   const goNext = () => setActiveIndex((prev) => (prev + 1) % posts.length);
 
   return (
-    <Card padding={0} className="group relative h-full min-h-0 overflow-hidden">
+    <Card
+      padding={0}
+      className="group relative h-full min-h-0 overflow-hidden"
+    >
       <div
-        className={`relative w-full h-full min-h-0 ${featured ? "aspect-[16/10] lg:aspect-auto" : "aspect-[16/9] lg:aspect-auto"
-          }`}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        className={`relative w-full h-full min-h-0 ${
+          featured
+            ? "aspect-[16/10] lg:aspect-auto"
+            : "aspect-[16/9] lg:aspect-auto"
+        }`}
       >
         <NextLink
           href={current.href}
@@ -121,18 +169,46 @@ function ContainerCarousel({
           <ImageOverlayContent
             title={current.title}
             description={current.excerpt}
-            meta={
+            eyebrow={
               current.dateLabel
-                ? `${card.title} · ${current.dateLabel}`
-                : card.title
+                ? `${card.eyebrow || card.title} · ${current.dateLabel}`
+                : card.eyebrow || undefined
             }
             size={featured ? "lg" : "md"}
+            overlayStyle={card.overlayStyle || "dark"}
+            headingTag={card.title ? "h3" : "h2"}
           />
         </NextLink>
 
+        {/* Container h2 heading pill on top-left */}
+        {card.title ? (
+          <div className="absolute top-3 left-3 z-10 flex items-center gap-2 rounded-full bg-black/50 px-3 py-1 backdrop-blur-md border border-white/15">
+            <h2 className="m-0 text-xs font-semibold tracking-wide text-white leading-tight">
+              {card.title}
+            </h2>
+            {canNavigate && (
+              <div className="flex items-center gap-1 pl-1 border-l border-white/20">
+                {posts.map((p, idx) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-label={`切换到第 ${idx + 1} 篇`}
+                    onClick={() => setActiveIndex(idx)}
+                    className={`h-1.5 rounded-full transition-all ${
+                      idx === activeIndex
+                        ? "w-4 bg-white"
+                        : "w-1.5 bg-white/50 hover:bg-white/85"
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        ) : null}
+
         {/* Top-right floating carousel controls */}
         {canNavigate && (
-          <div className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-full bg-black/45 px-2 py-1 backdrop-blur-sm text-white">
+          <div className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-full bg-black/50 px-2 py-1 backdrop-blur-md border border-white/15 text-white">
             <button
               type="button"
               aria-label="上一篇"
@@ -154,24 +230,6 @@ function ContainerCarousel({
             </button>
           </div>
         )}
-
-        {/* Top-left subtle container dots */}
-        {canNavigate && (
-          <div className="absolute top-3.5 left-3.5 z-10 flex items-center gap-1.5">
-            {posts.map((p, idx) => (
-              <button
-                key={p.id}
-                type="button"
-                aria-label={`切换到第 ${idx + 1} 篇`}
-                onClick={() => setActiveIndex(idx)}
-                className={`h-1.5 rounded-full transition-all shadow-sm ${idx === activeIndex
-                    ? "w-5 bg-white"
-                    : "w-1.5 bg-white/55 hover:bg-white/85"
-                  }`}
-              />
-            ))}
-          </div>
-        )}
       </div>
     </Card>
   );
@@ -185,10 +243,20 @@ function ContainerPostList({
   featured?: boolean;
 }) {
   const posts = card.posts || [];
+  const { surface, isDarkSurface } = getToneClasses(card.tone);
 
   return (
-    <Card padding={0} className="h-full min-h-0 overflow-hidden">
-      <VStack gap={0} height="100%" justify="between" width="100%" className="min-h-0">
+    <Card
+      padding={0}
+      className={`h-full min-h-0 overflow-hidden border ${surface}`}
+    >
+      <VStack
+        gap={0}
+        height="100%"
+        justify="between"
+        width="100%"
+        className="min-h-0"
+      >
         <VStack gap={0} width="100%" className="min-h-0 flex-1 overflow-hidden">
           <HStack
             justify="between"
@@ -199,20 +267,32 @@ function ContainerPostList({
             width="100%"
           >
             <VStack gap={0.5} className="min-w-0 flex-1">
+              {card.eyebrow ? (
+                <Text
+                  type="supporting"
+                  color={isDarkSurface ? "inherit" : "secondary"}
+                  className="text-[11px] uppercase tracking-wider opacity-75"
+                >
+                  {card.eyebrow}
+                </Text>
+              ) : null}
               <Heading
-                level={featured ? 3 : 4}
+                level={2}
                 maxLines={1}
-                className="w-full min-w-0 truncate"
+                color={isDarkSurface ? "inherit" : "primary"}
+                className={`w-full min-w-0 truncate ${
+                  featured ? "text-lg" : "text-base"
+                }`}
               >
-                {card.title}
+                {card.title || "精选文章"}
               </Heading>
               {card.description ? (
                 <Text
                   type="supporting"
-                  color="secondary"
+                  color={isDarkSurface ? "inherit" : "secondary"}
                   maxLines={1}
                   display="block"
-                  className="w-full min-w-0 truncate"
+                  className="w-full min-w-0 truncate opacity-80"
                 >
                   {card.description}
                 </Text>
@@ -227,29 +307,58 @@ function ContainerPostList({
 
           <Divider />
 
-          <VStack paddingBlock={2} paddingInline={2} width="100%" isScrollable className="min-h-0 flex-1">
-            <List density="compact" hasDividers edge="padded">
-              {posts.map((post) => (
-                <ListItem
-                  key={post.id}
-                  href={post.href}
-                  label={post.title}
-                  endContent={
-                    post.dateLabel ? (
-                      <Text
-                        type="supporting"
-                        color="secondary"
-                        hasTabularNumbers
-                      >
-                        {post.dateLabel}
-                      </Text>
-                    ) : (
-                      <Icon icon="chevronRight" size="xsm" color="secondary" />
-                    )
-                  }
-                />
-              ))}
-            </List>
+          <VStack
+            paddingBlock={2}
+            paddingInline={2}
+            width="100%"
+            isScrollable
+            className="min-h-0 flex-1"
+          >
+            {posts.length > 0 ? (
+              <List density="compact" hasDividers edge="padded">
+                {posts.map((post) => (
+                  <ListItem
+                    key={post.id}
+                    href={post.href}
+                    label={post.title}
+                    startContent={
+                      card.showThumbnails ? (
+                        <Card padding={0} width={44} variant="muted" className="shrink-0 overflow-hidden">
+                          <AspectRatio ratio={16 / 10} fit="cover">
+                            <CoverImage
+                              src={post.cover_image}
+                              fallbackSrc={getFallbackCover(post.id)}
+                              alt={post.title}
+                              width={88}
+                              height={55}
+                            />
+                          </AspectRatio>
+                        </Card>
+                      ) : undefined
+                    }
+                    endContent={
+                      post.dateLabel ? (
+                        <Text
+                          type="supporting"
+                          color={isDarkSurface ? "inherit" : "secondary"}
+                          hasTabularNumbers
+                        >
+                          {post.dateLabel}
+                        </Text>
+                      ) : (
+                        <Icon icon="chevronRight" size="xsm" color="secondary" />
+                      )
+                    }
+                  />
+                ))}
+              </List>
+            ) : (
+              <VStack padding={3}>
+                <Text type="supporting" color="secondary">
+                  暂未配置列表文章
+                </Text>
+              </VStack>
+            )}
           </VStack>
         </VStack>
       </VStack>
@@ -257,13 +366,353 @@ function ContainerPostList({
   );
 }
 
-function SingleActivityTile({
+function SplitFeatureTile({
   card,
-  variant,
   index,
 }: {
   card: ActivityCardData;
-  variant: "featured" | "side" | "compact";
+  index: number;
+}) {
+  const fallback = getFallbackCover(card.postId || index + 1);
+  const { surface, isDarkSurface } = getToneClasses(card.tone);
+  const isImageRight = card.imagePosition === "right";
+
+  return (
+    <NextLink
+      href={card.href || "#"}
+      className="group block h-full no-underline rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+    >
+      <Card
+        padding={0}
+        className={`h-full min-h-0 overflow-hidden border transition-shadow duration-200 group-hover:shadow-md ${surface}`}
+      >
+        <div
+          className={`grid grid-cols-1 sm:grid-cols-12 h-full min-h-0 ${
+            isImageRight ? "" : ""
+          }`}
+        >
+          <div
+            className={`relative sm:col-span-6 aspect-[16/10] sm:aspect-auto overflow-hidden bg-[var(--color-background-muted)] ${
+              isImageRight ? "sm:order-2" : "sm:order-1"
+            }`}
+          >
+            <CoverImage
+              src={card.imgUrl || undefined}
+              fallbackSrc={fallback}
+              alt={card.title}
+              width={720}
+              height={480}
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+            />
+          </div>
+
+          <div
+            className={`sm:col-span-6 flex flex-col justify-between gap-3 p-5 min-w-0 ${
+              isImageRight ? "sm:order-1" : "sm:order-2"
+            }`}
+          >
+            <VStack gap={2} hAlign="start" className="min-w-0">
+              {card.eyebrow ? (
+                <Badge variant="neutral" label={card.eyebrow} />
+              ) : null}
+              <Heading
+                level={2}
+                maxLines={2}
+                color={isDarkSurface ? "inherit" : "primary"}
+                className="text-xl leading-snug"
+              >
+                {card.title}
+              </Heading>
+              {card.description ? (
+                <Text
+                  type="supporting"
+                  color={isDarkSurface ? "inherit" : "secondary"}
+                  maxLines={4}
+                  as="p"
+                  className="leading-relaxed opacity-85"
+                >
+                  {card.description}
+                </Text>
+              ) : null}
+            </VStack>
+
+            <HStack justify="between" vAlign="center" width="100%">
+              {card.info ? (
+                <Text
+                  type="supporting"
+                  color={isDarkSurface ? "inherit" : "secondary"}
+                  className="opacity-75"
+                >
+                  {card.info}
+                </Text>
+              ) : (
+                <span />
+              )}
+              <span
+                className={`inline-flex items-center gap-1 text-xs font-medium transition-transform duration-200 group-hover:translate-x-0.5 ${
+                  isDarkSurface
+                    ? "text-white"
+                    : "text-[var(--color-text-primary)]"
+                }`}
+              >
+                {card.actionName || "阅读详情"}
+                <ArrowUpRight className="size-3.5" />
+              </span>
+            </HStack>
+          </div>
+        </div>
+      </Card>
+    </NextLink>
+  );
+}
+
+function StatQuoteTile({ card }: { card: ActivityCardData }) {
+  const { surface, isDarkSurface } = getToneClasses(card.tone || "sage");
+  const isCentered = card.align === "center";
+  const hasHref = Boolean(card.href && card.href !== "#");
+
+  const inner = (
+    <Card
+      padding={5}
+      className={`h-full min-h-0 overflow-hidden border transition-shadow duration-200 ${
+        hasHref ? "group-hover:shadow-md" : ""
+      } ${surface}`}
+    >
+      <VStack
+        height="100%"
+        justify="between"
+        hAlign={isCentered ? "center" : "start"}
+        gap={3}
+        width="100%"
+      >
+        <VStack
+          gap={1.5}
+          hAlign={isCentered ? "center" : "start"}
+          width="100%"
+        >
+          {card.eyebrow ? (
+            <span
+              className={`text-[11px] font-semibold uppercase tracking-widest ${
+                isDarkSurface
+                  ? "text-white/70"
+                  : "text-[var(--color-text-secondary)]"
+              }`}
+            >
+              {card.eyebrow}
+            </span>
+          ) : null}
+
+          {card.metricValue ? (
+            <HStack gap={2} vAlign="end" wrap="wrap">
+              <span
+                className={`text-3xl md:text-4xl font-bold tracking-tight tabular-nums ${
+                  isDarkSurface
+                    ? "text-white"
+                    : "text-[var(--color-text-primary)]"
+                }`}
+              >
+                {card.metricValue}
+              </span>
+              {card.metricLabel ? (
+                <Text
+                  type="supporting"
+                  color={isDarkSurface ? "inherit" : "secondary"}
+                  className="opacity-80"
+                >
+                  {card.metricLabel}
+                </Text>
+              ) : null}
+            </HStack>
+          ) : null}
+
+          <Heading
+            level={2}
+            maxLines={2}
+            justify={isCentered ? "center" : "start"}
+            color={isDarkSurface ? "inherit" : "primary"}
+            className="text-lg leading-snug"
+          >
+            {card.title}
+          </Heading>
+
+          {card.description ? (
+            <Text
+              type="supporting"
+              color={isDarkSurface ? "inherit" : "secondary"}
+              justify={isCentered ? "center" : "start"}
+              maxLines={3}
+              as="p"
+              className="leading-relaxed opacity-85"
+            >
+              {card.description}
+            </Text>
+          ) : null}
+        </VStack>
+
+        {(hasHref || card.info) && (
+          <HStack
+            justify={isCentered ? "center" : "between"}
+            vAlign="center"
+            width="100%"
+            gap={2}
+          >
+            {card.info ? (
+              <Text
+                type="supporting"
+                color={isDarkSurface ? "inherit" : "secondary"}
+                className="opacity-75"
+              >
+                {card.info}
+              </Text>
+            ) : null}
+            {hasHref ? (
+              <span
+                className={`inline-flex items-center gap-1 text-xs font-medium ${
+                  isDarkSurface
+                    ? "text-white/90"
+                    : "text-[var(--color-text-primary)]"
+                }`}
+              >
+                {card.actionName || "进一步了解"}
+                <ArrowUpRight className="size-3.5" />
+              </span>
+            ) : null}
+          </HStack>
+        )}
+      </VStack>
+    </Card>
+  );
+
+  if (!hasHref) {
+    return inner;
+  }
+
+  return (
+    <NextLink
+      href={card.href}
+      className="group block h-full no-underline rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+    >
+      {inner}
+    </NextLink>
+  );
+}
+
+function LinkGridTile({ card }: { card: ActivityCardData }) {
+  const { surface, isDarkSurface } = getToneClasses(card.tone);
+  const links = Array.isArray(card.links) ? card.links : [];
+
+  return (
+    <Card
+      padding={4}
+      className={`h-full min-h-0 overflow-hidden border ${surface}`}
+    >
+      <VStack gap={3} height="100%" width="100%" className="min-h-0">
+        <HStack justify="between" vAlign="center" gap={2} width="100%">
+          <VStack gap={0.5} className="min-w-0 flex-1">
+            {card.eyebrow ? (
+              <span
+                className={`text-[11px] font-semibold uppercase tracking-wider ${
+                  isDarkSurface
+                    ? "text-white/70"
+                    : "text-[var(--color-text-secondary)]"
+                }`}
+              >
+                {card.eyebrow}
+              </span>
+            ) : null}
+            <Heading
+              level={2}
+              maxLines={1}
+              color={isDarkSurface ? "inherit" : "primary"}
+              className="text-base"
+            >
+              {card.title || "快捷入口"}
+            </Heading>
+            {card.description ? (
+              <Text
+                type="supporting"
+                color={isDarkSurface ? "inherit" : "secondary"}
+                maxLines={1}
+                className="opacity-80"
+              >
+                {card.description}
+              </Text>
+            ) : null}
+          </VStack>
+          {card.href && card.href !== "#" ? (
+            <Link href={card.href} type="supporting" className="shrink-0">
+              {card.actionName || "更多"}
+            </Link>
+          ) : null}
+        </HStack>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1 min-h-0 overflow-y-auto content-start">
+          {links.length > 0 ? (
+            links.map((item) => {
+              const isExternal = /^https?:\/\//i.test(item.href);
+              return (
+                <NextLink
+                  key={item.id || item.href + item.label}
+                  href={item.href || "#"}
+                  target={isExternal ? "_blank" : undefined}
+                  rel={isExternal ? "noopener noreferrer" : undefined}
+                  className={`group/link flex items-center justify-between gap-2 rounded-lg border px-3 py-2 no-underline transition-colors ${
+                    isDarkSurface
+                      ? "border-white/15 bg-white/5 hover:bg-white/10 text-white"
+                      : "border-[var(--color-border)] bg-[var(--color-background-surface)]/80 hover:bg-[var(--color-background-muted)] text-[var(--color-text-primary)]"
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-sm font-medium truncate">
+                        {item.label}
+                      </span>
+                      {item.badge ? (
+                        <span
+                          className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                            isDarkSurface
+                              ? "bg-white/15 text-white/90"
+                              : "bg-[var(--color-background-muted)] text-[var(--color-text-secondary)]"
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      ) : null}
+                    </div>
+                    {item.description ? (
+                      <p
+                        className={`m-0 text-xs truncate ${
+                          isDarkSurface
+                            ? "text-white/70"
+                            : "text-[var(--color-text-secondary)]"
+                        }`}
+                      >
+                        {item.description}
+                      </p>
+                    ) : null}
+                  </div>
+                  <ArrowUpRight className="size-3.5 shrink-0 opacity-60 transition-transform group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 group-hover/link:opacity-100" />
+                </NextLink>
+              );
+            })
+          ) : (
+            <Text type="supporting" color="secondary">
+              暂未添加快捷链接
+            </Text>
+          )}
+        </div>
+      </VStack>
+    </Card>
+  );
+}
+
+function SingleActivityTile({
+  card,
+  size,
+  index,
+}: {
+  card: ActivityCardData;
+  size: "lg" | "md" | "sm";
   index: number;
 }) {
   const fallback = getFallbackCover(card.postId || index + 1);
@@ -278,27 +727,36 @@ function SingleActivityTile({
         className="h-full min-h-0 overflow-hidden transition-shadow duration-200 group-hover:shadow-md"
       >
         <div
-          className={`relative w-full h-full overflow-hidden bg-[var(--color-background-muted)] ${variant === "featured"
+          className={`relative w-full h-full overflow-hidden bg-[var(--color-background-muted)] ${
+            size === "lg"
               ? "aspect-[16/10] lg:aspect-auto"
-              : variant === "side"
-                ? "aspect-[16/9] lg:aspect-auto"
-                : "aspect-[16/9]"
-            }`}
+              : "aspect-[16/9] lg:aspect-auto"
+          }`}
         >
           <CoverImage
             src={card.imgUrl || undefined}
             fallbackSrc={fallback}
             alt={card.title}
-            width={variant === "featured" ? 960 : 640}
-            height={variant === "featured" ? 600 : 360}
-            priority={variant === "featured"}
+            width={size === "lg" ? 960 : 640}
+            height={size === "lg" ? 600 : 360}
+            priority={index === 0}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
+
+          {card.info ? (
+            <span className="absolute top-3 right-3 z-10 rounded-full bg-black/45 px-2.5 py-0.5 text-[11px] font-medium text-white/95 backdrop-blur-md border border-white/15">
+              {card.info}
+            </span>
+          ) : null}
+
           <ImageOverlayContent
             title={card.title}
             description={card.description}
+            eyebrow={card.eyebrow}
             actionName={card.actionName || "开始探索"}
-            size={variant === "featured" ? "lg" : variant === "side" ? "md" : "sm"}
+            size={size}
+            overlayStyle={card.overlayStyle || "dark"}
+            headingTag="h2"
           />
         </div>
       </Card>
@@ -306,19 +764,35 @@ function SingleActivityTile({
   );
 }
 
-function renderContainer(
+function renderEvergreenBlock(
   card: ActivityCardData,
-  variant: "featured" | "side" | "compact",
-  index: number
+  index: number,
+  colSpan: number,
+  rowSpan: number
 ) {
-  const hasPosts = Array.isArray(card.posts) && card.posts.length > 0;
-  if (!hasPosts) {
-    return <SingleActivityTile card={card} variant={variant} index={index} />;
+  const blockType = resolveBlockType(card);
+  const isLarge = colSpan >= 6 && rowSpan >= 2;
+  const size: "lg" | "md" | "sm" = isLarge
+    ? "lg"
+    : colSpan >= 5 || rowSpan >= 2
+      ? "md"
+      : "sm";
+
+  switch (blockType) {
+    case "carousel":
+      return <ContainerCarousel card={card} featured={isLarge} />;
+    case "post-list":
+      return <ContainerPostList card={card} featured={isLarge} />;
+    case "split-feature":
+      return <SplitFeatureTile card={card} index={index} />;
+    case "stat-quote":
+      return <StatQuoteTile card={card} />;
+    case "link-grid":
+      return <LinkGridTile card={card} />;
+    case "hero-image":
+    default:
+      return <SingleActivityTile card={card} size={size} index={index} />;
   }
-  if (card.displayMode === "list") {
-    return <ContainerPostList card={card} featured={variant === "featured"} />;
-  }
-  return <ContainerCarousel card={card} featured={variant === "featured"} />;
 }
 
 export function EvergreenHeroCollage({
@@ -328,54 +802,19 @@ export function EvergreenHeroCollage({
 }) {
   if (cards.length === 0) return null;
 
-  const [primary, ...rest] = cards;
-  const sideCards = rest.slice(0, 2);
-  const extraCards = rest.slice(2);
-
   return (
-    <VStack gap={4} width="100%">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch w-full lg:h-[clamp(340px,calc(100dvh-280px),480px)]">
-        <div
-          className={
-            sideCards.length > 0
-              ? "lg:col-span-7 h-full min-h-0"
-              : "lg:col-span-12 h-full min-h-0"
-          }
-        >
-          {renderContainer(primary, "featured", 0)}
-        </div>
-
-        {sideCards.length > 0 && (
+    <div className="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12 lg:auto-rows-[196px] gap-4 items-stretch w-full grid-flow-dense">
+      {cards.map((card, index) => {
+        const { colSpan, rowSpan } = resolveGridSpan(card, index, cards.length);
+        return (
           <div
-            className={`lg:col-span-5 grid grid-cols-1 gap-4 h-full min-h-0 ${sideCards.length === 2 ? "lg:grid-rows-2" : "lg:grid-rows-1"
-              }`}
+            key={card.id || index}
+            className={`h-full min-h-0 ${COL_SPAN_CLASSES[colSpan]} ${ROW_SPAN_CLASSES[rowSpan]}`}
           >
-            {sideCards.map((card, idx) => (
-              <div key={card.id} className="h-full min-h-0">
-                {renderContainer(card, "side", idx + 1)}
-              </div>
-            ))}
+            {renderEvergreenBlock(card, index, colSpan, rowSpan)}
           </div>
-        )}
-      </div>
-
-      {extraCards.length > 0 && (
-        <Grid
-          columns={{
-            minWidth: 280,
-            max: Math.min(extraCards.length, 3),
-            repeat: "fill",
-          }}
-          gap={4}
-          align="stretch"
-        >
-          {extraCards.map((card, idx) => (
-            <div key={card.id} className="h-full">
-              {renderContainer(card, "compact", idx + 3)}
-            </div>
-          ))}
-        </Grid>
-      )}
-    </VStack>
+        );
+      })}
+    </div>
   );
 }

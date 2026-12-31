@@ -1,12 +1,13 @@
 "use client";
 
-import { Plus, Smile, Upload } from "lucide-react";
+import { Film, Paperclip, Plus, Share2, Smile, Upload } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { EmojiPanel } from "../EmojiPanel";
 import { UploadPanel } from "./UploadPanel";
 import { withModal } from "./withModal";
+import type { InsertComponentTab } from "./InsertComponentModal";
 
 export const addActionRoutes = [
   {
@@ -19,26 +20,51 @@ export const addActionRoutes = [
   },
 ];
 
-export const AddAction = ({ base = "./" }: { base?: string }) => {
+export const AddAction = ({
+  base = "./",
+  onOpenInsert,
+}: {
+  base?: string;
+  onOpenInsert?: (tab: InsertComponentTab) => void;
+}) => {
   const nav = useNavigate();
 
   return (
     <DropdownMenu
       alignment="end"
-      menuWidth={180}
+      menuWidth={200}
       renderTrigger={(triggerProps) => (
         <IconButton
           {...triggerProps}
           size="sm"
           variant="secondary"
-          label="插入内容"
-          tooltip="插入文件或表情"
+          label="更多插入项"
+          tooltip="插入附件、视频、社媒卡片、文件或表情"
           icon={<Plus className="size-4" />}
         />
       )}
       items={[
+        ...(onOpenInsert
+          ? [
+              {
+                label: "插入附件卡片",
+                icon: <Paperclip className="size-4" />,
+                onClick: () => onOpenInsert("attachment"),
+              },
+              {
+                label: "插入视频卡片",
+                icon: <Film className="size-4" />,
+                onClick: () => onOpenInsert("video"),
+              },
+              {
+                label: "插入社媒卡片",
+                icon: <Share2 className="size-4" />,
+                onClick: () => onOpenInsert("social"),
+              },
+            ]
+          : []),
         {
-          label: "上传文件",
+          label: "上传文件（传统）",
           icon: <Upload className="size-4" />,
           onClick: () => nav(`${base}upload`),
         },
