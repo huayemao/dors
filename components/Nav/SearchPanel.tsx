@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { Lock } from "lucide-react";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { TextInput } from "@astryxdesign/core/TextInput";
@@ -47,7 +48,12 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
   const [includeProtected, setIncludeProtected] = useState<boolean>(true);
   const [authLoading, setAuthLoading] = useState<boolean>(false);
   const [authHint, setAuthHint] = useState<string | null>(null);
+  const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
   const userToggledRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    setPortalRoot(document.getElementById("dors-portal-root") || document.body);
+  }, []);
 
   // Check current authentication status whenever the search dialog opens
   useEffect(() => {
@@ -177,7 +183,11 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
   const hasResults = results.posts.length > 0 || results.tags.length > 0;
   const isProtectedEnabled = isAuthenticated && includeProtected;
 
-  return (
+  if (!portalRoot) {
+    return null;
+  }
+
+  return createPortal(
     <Dialog
       isOpen={isOpen}
       onOpenChange={(open) => {
@@ -308,6 +318,7 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
           </VStack>
         )}
       </VStack>
-    </Dialog>
+    </Dialog>,
+    portalRoot
   );
 };
