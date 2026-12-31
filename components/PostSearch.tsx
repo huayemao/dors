@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { TextInput } from "@astryxdesign/core/TextInput";
 
-export function PostSearch() {
+export function PostSearch({ width = 260 }: { width?: number | string }) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
 
@@ -21,7 +22,8 @@ export function PostSearch() {
       params.delete("search");
     }
     params.delete("page");
-    router.push(`?${params.toString()}`);
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname);
   };
 
   return (
@@ -29,10 +31,10 @@ export function PostSearch() {
       type="search"
       label="搜索文章"
       isLabelHidden
-      placeholder="搜索文章标题、内容或摘要..."
+      placeholder="搜索标题、ID、Slug 或内容..."
       startIcon="search"
       hasClear
-      width={360}
+      width={width}
       enterKeyHint="search"
       value={searchTerm}
       onChange={(val) => {

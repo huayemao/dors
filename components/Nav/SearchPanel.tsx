@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { Lock } from "lucide-react";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
@@ -11,16 +12,20 @@ import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Icon } from "@astryxdesign/core/Icon";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Badge } from "@astryxdesign/core/Badge";
 
 type Post = {
   id: number;
-  title: string;
-  slug: string;
+  title: string | null;
+  slug: string | null;
+  protected?: boolean;
+  type?: string;
 };
 
 type Tag = {
   id: number;
-  name: string;
+  name: string | null;
 };
 
 interface SearchPanelProps {
@@ -38,6 +43,79 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
   const [results, setResults] = useState<SearchResult>({ posts: [], tags: [] });
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [includeProtected, setIncludeProtected] = useState<boolean>(true);
+  const [authLoading, setAuthLoading] = useState<boolean>(false);
+  const [authHint, setAuthHint] = useState<string | null>(null);
+  const userToggledRef = useRef<boolean>(false);
+
+  // Check current authentication status whenever the search dialog opens
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let cancelled = false;
+    fetch("/api/auth/session", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const authed = Boolean(data.authenticated);
+        setIsAuthenticated(authed);
+        setAuthHint(null);
+        if (authed && !userToggledRef.current) {
+          setIncludeProtected(true);
+        }
+      })
+      .catch(() => {
+        // Ignore transient session check errors
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
+
+  const handleToggleProtected = async (checked: boolean) => {
+    setAuthHint(null);
+    if (!checked) {
+      userToggledRef.current = true;
+      setIncludeProtected(false);
+      return;
+    }
+
+    if (isAuthenticated) {
+      userToggledRef.current = true;
+      setIncludeProtected(true);
+      return;
+    }
+
+    setAuthLoading(true);
+    try {
+      const response = await fetch("/api/auth/session", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (response.ok) {
+        userToggledRef.current = true;
+        setIsAuthenticated(true);
+        setIncludeProtected(true);
+      } else {
+        setIsAuthenticated(false);
+        setIncludeProtected(false);
+        setAuthHint("未完成认证，当前仅搜索公开内容");
+      }
+    } catch {
+      setIsAuthenticated(false);
+      setIncludeProtected(false);
+      setAuthHint("认证请求失败，请稍后重试");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -55,14 +133,25 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
       try {
         const response = await fetch("/api/search", {
           method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ q: trimmed }),
+          body: JSON.stringify({
+            q: trimmed,
+            includeProtected,
+          }),
           signal: controller.signal,
         });
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
         const data = await response.json();
+        if (typeof data.authenticated === "boolean") {
+          setIsAuthenticated(data.authenticated);
+          if (data.authenticated && !userToggledRef.current) {
+            setIncludeProtected(true);
+          }
+        }
         setResults({
           posts: data.posts || [],
           tags: data.tags || [],
@@ -82,10 +171,11 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, isAuthenticated, includeProtected]);
 
   const hasQuery = query.trim().length > 0;
   const hasResults = results.posts.length > 0 || results.tags.length > 0;
+  const isProtectedEnabled = isAuthenticated && includeProtected;
 
   return (
     <Dialog
@@ -105,22 +195,45 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
           }}
         />
 
-        <TextInput
-          type="search"
-          label="搜索关键词"
-          isLabelHidden
-          placeholder="输入关键词搜索文章或标签..."
-          startIcon="search"
-          hasClear
-          hasAutoFocus
-          enterKeyHint="search"
-          width="100%"
-          isLoading={loading}
-          value={query}
-          onChange={(val) => setQuery(val)}
-          status={error ? { type: "error", message: error } : undefined}
-          statusVariant="detached"
-        />
+        <VStack gap={2} width="100%">
+          <TextInput
+            type="search"
+            label="搜索关键词"
+            isLabelHidden
+            placeholder="输入关键词搜索文章或标签..."
+            startIcon="search"
+            hasClear
+            hasAutoFocus
+            enterKeyHint="search"
+            width="100%"
+            isLoading={loading}
+            value={query}
+            onChange={(val) => setQuery(val)}
+            status={error ? { type: "error", message: error } : undefined}
+            statusVariant="detached"
+          />
+
+          <HStack justify="between" vAlign="center" wrap="wrap" gap={2} width="100%">
+            <Switch
+              size="sm"
+              label={isAuthenticated ? "包含私密文章" : "解锁并包含私密文章"}
+              value={isProtectedEnabled}
+              isLoading={authLoading}
+              onChange={(checked) => {
+                void handleToggleProtected(checked);
+              }}
+            />
+            <Text type="supporting" color="secondary">
+              {authHint
+                ? authHint
+                : isProtectedEnabled
+                  ? "已认证 · 包含私密文章"
+                  : isAuthenticated
+                    ? "已认证 · 仅公开文章"
+                    : "当前仅搜索公开文章"}
+            </Text>
+          </HStack>
+        </VStack>
 
         {!hasQuery ? (
           <Section variant="muted" padding={4}>
@@ -150,10 +263,25 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
                   {results.posts.map((post) => (
                     <ListItem
                       key={post.id}
-                      label={post.title}
-                      href={`/posts/${post.slug || post.id}`}
+                      label={post.title || `未命名 (#${post.id})`}
+                      href={
+                        post.protected
+                          ? `/protected/${post.id}`
+                          : `/posts/${post.slug || post.id}`
+                      }
                       onClick={() => onClose()}
-                      endContent={<Icon icon="chevronRight" size="sm" color="secondary" />}
+                      endContent={
+                        <HStack gap={1.5} vAlign="center">
+                          {post.protected ? (
+                            <Badge
+                              variant="warning"
+                              label="私密"
+                              icon={<Icon icon={Lock} size="xsm" />}
+                            />
+                          ) : null}
+                          <Icon icon="chevronRight" size="sm" color="secondary" />
+                        </HStack>
+                      }
                     />
                   ))}
                 </List>
@@ -169,7 +297,7 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
                   {results.tags.map((tag) => (
                     <Token
                       key={tag.id}
-                      label={tag.name}
+                      label={tag.name || `#${tag.id}`}
                       href={`/tags/${tag.id}`}
                       onClick={() => onClose()}
                     />

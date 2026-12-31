@@ -39,6 +39,16 @@ export type PostType =
   | "tool"
   | "database";
 
+export type PostSortOption =
+  | "updated_desc"
+  | "updated_asc"
+  | "created_desc"
+  | "created_asc"
+  | "id_desc"
+  | "id_asc";
+
+export type FeaturedFilterOption = "all" | "featured" | "normal";
+
 export type getPostOptions = PaginateOptions & {
   tagId?: number;
   categoryId?: number;
@@ -46,6 +56,8 @@ export type getPostOptions = PaginateOptions & {
   protected?: boolean;
   includeHiddenCategories?: boolean;
   includeFeatured?: boolean;
+  featured?: FeaturedFilterOption;
+  sort?: PostSortOption;
   type?: PostType;
   search?: string;
 };

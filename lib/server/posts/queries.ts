@@ -4,7 +4,12 @@ import { getHiddenCategoryIds } from "../services/categories";
 import { getPrismaPaginationParams } from "@/lib/paginator";
 import { getWordCount, markdownToHtml } from "@/lib/utils";
 import { unstable_cache } from "next/cache";
-import { PostWithRelations, getPostOptions, PostType } from "./types";
+import {
+  PostWithRelations,
+  getPostOptions,
+  PostType,
+  PostSortOption,
+} from "./types";
 import { randomlyUpdatePhoto } from "./cover-image";
 
 const processPost = async (post: PostWithRelations | null) => {
@@ -204,47 +209,106 @@ export const getPosts = unstable_cache(async (options: getPostOptions = { type: 
   tags: ['posts']
 });
 
-export async function getFeaturedPostIds() {
+export async function getFeaturedPostIds(): Promise<number[]> {
   const res = await prisma.settings.findUnique({
     where: {
       key: "feature_posts",
     },
   });
 
-  if (typeof res?.value === 'string') {
-    res.value = JSON.parse(res.value);
+  let rawValue: unknown = res?.value;
+  if (typeof rawValue === "string") {
+    try {
+      rawValue = JSON.parse(rawValue);
+    } catch {
+      rawValue = [];
+    }
   }
-  const postIds = res?.value || [];
 
-  return postIds as number[];
+  if (!Array.isArray(rawValue)) {
+    return [];
+  }
+
+  return rawValue
+    .map((id) => Number(id))
+    .filter((id) => Number.isFinite(id) && id > 0);
+}
+
+function getOrderBy(
+  sort?: PostSortOption
+): Prisma.postsOrderByWithRelationInput {
+  switch (sort) {
+    case "updated_asc":
+      return { updated_at: "asc" };
+    case "created_desc":
+      return { created_at: "desc" };
+    case "created_asc":
+      return { created_at: "asc" };
+    case "id_desc":
+      return { id: "desc" };
+    case "id_asc":
+      return { id: "asc" };
+    case "updated_desc":
+    default:
+      return { updated_at: "desc" };
+  }
+}
+
+async function buildPostsWhere(
+  options: getPostOptions
+): Promise<Prisma.postsWhereInput> {
+  const whereInput: Prisma.postsWhereInput[] = await getWhereInput(options);
+
+  if (options.featured === "featured") {
+    const featuredIds = await getFeaturedPostIds();
+    whereInput.push({
+      id: {
+        in: featuredIds,
+      },
+    });
+  } else if (options.featured === "normal") {
+    const featuredIds = await getFeaturedPostIds();
+    if (featuredIds.length > 0) {
+      whereInput.push({
+        NOT: {
+          id: {
+            in: featuredIds,
+          },
+        },
+      });
+    }
+  } else {
+    const shouldExcludeFeatured =
+      !options.includeFeatured && options.type !== "book";
+    if (shouldExcludeFeatured) {
+      const featurePosts = await getFeaturedPostIds();
+      if (featurePosts.length > 0) {
+        whereInput.push({
+          NOT: {
+            id: {
+              in: featurePosts,
+            },
+          },
+        });
+      }
+    }
+  }
+
+  return whereInput.length > 0 ? { AND: whereInput } : {};
 }
 
 async function getAllPosts(options: getPostOptions = {}) {
-  const shouldExcludeFeatured = !options.includeFeatured && options.type !== "book";
-  const featurePosts = shouldExcludeFeatured ? await getFeaturedPostIds() : [];
   const { take, skip } = getPrismaPaginationParams(options);
-  const whereInput: Prisma.Enumerable<Prisma.postsWhereInput> =
-    await getWhereInput(options);
+  const where = await buildPostsWhere(options);
 
   const res = await prisma.posts.findMany({
-    where: {
-      AND: whereInput,
-      ...(featurePosts.length > 0
-        ? {
-            NOT: {
-              id: {
-                in: featurePosts,
-              },
-            },
-          }
-        : {}),
-    },
-    orderBy: {
-      updated_at: "desc",
-    },
+    where,
+    orderBy: getOrderBy(options.sort),
     select: {
       id: true,
       title: true,
+      slug: true,
+      protected: true,
       meta: true,
       excerpt: true,
       cover_image: true,
@@ -275,12 +339,14 @@ export type ProcessedPost = Awaited<ReturnType<typeof getPosts>>[0] & {
   blurDataURL: string;
 };
 
-async function getWhereInput(options: getPostOptions) {
-  const whereInput: Prisma.Enumerable<Prisma.postsWhereInput> = [];
+async function getWhereInput(
+  options: getPostOptions
+): Promise<Prisma.postsWhereInput[]> {
+  const whereInput: Prisma.postsWhereInput[] = [];
 
   if (options.type) {
     whereInput.push({
-      type: options.type
+      type: options.type,
     });
   }
 
@@ -326,18 +392,27 @@ async function getWhereInput(options: getPostOptions) {
   }
 
   if (options.search) {
+    const trimmed = options.search.trim();
+    if (trimmed) {
+      const numericId = /^\d+$/.test(trimmed) ? parseInt(trimmed, 10) : null;
+      whereInput.push({
+        OR: [
+          ...(numericId ? [{ id: numericId }] : []),
+          { title: { contains: trimmed } },
+          { slug: { contains: trimmed } },
+          { content: { contains: trimmed } },
+          { excerpt: { contains: trimmed } },
+        ],
+      });
+    }
+  }
+
+  if (typeof options.protected === "boolean") {
     whereInput.push({
-      OR: [
-        { title: { contains: options.search} },
-        { content: { contains: options.search} },
-        { excerpt: { contains: options.search} },
-      ],
+      protected: options.protected,
     });
   }
 
-  whereInput.push({
-    protected: options.protected,
-  });
   return whereInput;
 }
 
@@ -361,19 +436,25 @@ export async function getProcessedPosts(
   return postsWithImageURLs;
 }
 
+export const getPostCount = unstable_cache(
+  async (options: Omit<getPostOptions, "page"> = {}) => {
+    const where = await buildPostsWhere(options);
+    return await prisma.posts.count({ where });
+  },
+  ["post-count"],
+  { tags: ["posts"] }
+);
+
 export const getPageCount = unstable_cache(
   async (options: Omit<getPostOptions, "page"> = {}) => {
-    const whereInputArr = await getWhereInput(options);
-
-    const where = whereInputArr.reduce((acc, item) => {
-      return Object.assign(item, acc);
-    }, {});
-
-    const itemCount: number = await prisma.posts.count({ where: where });
+    const where = await buildPostsWhere(options);
+    const itemCount: number = await prisma.posts.count({ where });
     return Math.ceil(
       itemCount / (Number(options.perPage) || POSTS_COUNT_PER_PAGE)
     );
-  }
+  },
+  ["post-page-count"],
+  { tags: ["posts"] }
 );
 
 export type Posts = Awaited<ReturnType<typeof getProcessedPosts>>;

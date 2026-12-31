@@ -1,12 +1,18 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { isAuthenticated } from "@/lib/server/isAuthenticated";
+import {
+  attachAuthCookie,
+  isAuthenticated,
+  isBasicAuthenticated,
+  isSessionCookieAuthenticated,
+} from "@/lib/server/isAuthenticated";
 
 interface PostResult {
   id: number;
   title: string | null;
   slug: string | null;
   type?: string;
+  protected?: boolean;
 }
 
 interface TagResult {
@@ -17,6 +23,7 @@ interface TagResult {
 interface SearchResponse {
   posts: PostResult[];
   tags: TagResult[];
+  authenticated: boolean;
   error?: string;
 }
 
@@ -52,6 +59,7 @@ export async function GET(request: NextRequest): Promise<Response> {
           title: true,
           slug: true,
           type: true,
+          protected: true,
         },
       });
 
@@ -82,6 +90,7 @@ export async function GET(request: NextRequest): Promise<Response> {
         title: true,
         slug: true,
         type: true,
+        protected: true,
       },
     });
 
@@ -97,43 +106,69 @@ export async function GET(request: NextRequest): Promise<Response> {
 
 export async function POST(request: NextRequest): Promise<Response> {
   try {
-    const { q } = await request.json();
+    const body = await request.json();
+    const q = typeof body?.q === "string" ? body.q.trim() : "";
+    const includeProtected = body?.includeProtected !== false;
 
-    if (!q || typeof q !== "string") {
+    if (!q) {
       return Response.json({ error: "Missing search query" }, { status: 400 });
     }
+
+    const hasBasicAuth = isBasicAuthenticated(request);
+    const hasCookieAuth = isSessionCookieAuthenticated(request);
+    const isAuth = hasBasicAuth || hasCookieAuth;
+    const shouldIncludeProtected = isAuth && includeProtected;
 
     const results: SearchResponse = {
       posts: [],
       tags: [],
+      authenticated: isAuth,
     };
 
-    const isAuth = isAuthenticated(request);
-    results.posts = await prisma.posts.findMany({
-      where: {
-        ...(isAuth ? {} : { protected: false }),
-        OR: [{ title: { contains: q } }, { content: { contains: q } }],
-      },
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-      },
-    });
-
-    results.tags = await prisma.tags.findMany({
-      where: {
-        name: {
-          contains: q,
+    const [posts, tags] = await Promise.all([
+      prisma.posts.findMany({
+        where: {
+          ...(shouldIncludeProtected ? {} : { protected: false }),
+          OR: [
+            { title: { contains: q } },
+            { content: { contains: q } },
+            { excerpt: { contains: q } },
+          ],
         },
-      },
-      select: {
-        id: true,
-        name: true,
-      },
+        orderBy: { updated_at: "desc" },
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          protected: true,
+          type: true,
+        },
+      }),
+      prisma.tags.findMany({
+        where: {
+          name: {
+            contains: q,
+          },
+        },
+        select: {
+          id: true,
+          name: true,
+        },
+      }),
+    ]);
+
+    results.posts = posts;
+    results.tags = tags;
+
+    const response = NextResponse.json(results, {
+      headers: { "Cache-Control": "no-store" },
     });
 
-    return Response.json(results);
+    if (hasBasicAuth && !hasCookieAuth) {
+      attachAuthCookie(request, response);
+    }
+
+    return response;
   } catch (error) {
     console.error("Search route error:", error);
     return Response.json({ error: "搜索失败，请稍后再试" }, { status: 500 });
