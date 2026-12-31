@@ -36,7 +36,7 @@ export default async function DiariesPage(
       <div className="lg:hidden mb-8">
         <BaseCard rounded="md">
           <div className="p-4 relative">
-            <h2 className="text-lg font-semibold mb-4">月份</h2>
+            <div className="text-lg font-semibold mb-4">月份</div>
             <div className="flex flex-wrap gap-2">
               {posts.map((post) => (
                 <Link

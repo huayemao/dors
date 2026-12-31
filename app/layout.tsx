@@ -58,10 +58,15 @@ export default async function RootLayout({
             }}
           />
           <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="" />
+          <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/gh/satouriko/LxgwWenKai_Webfonts@v1.101/dist/LXGWWenKai-Regular.css"
+          />
+          <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/gh/satouriko/LxgwWenKai_Webfonts@v1.101/dist/LXGWWenKai-Bold.css"
+          />
           <style>
-            <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/satouriko/LxgwWenKai_Webfonts@v1.101/dist/LXGWWenKai-Regular.css" />
-            <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/satouriko/LxgwWenKai_Webfonts@v1.101/dist/LXGWWenKai-Bold.css" />
-
             {`
               :root {
                 --font-LXGW-WenKai: LXGWWenKai, sans-serif;
@@ -72,7 +77,6 @@ export default async function RootLayout({
             name="msvalidate.01"
             content="367ED36ACEB18DEFBDC5FD0CE17B995B"
           />
-          <meta name="msvalidate.01" content="367ED36ACEB18DEFBDC5FD0CE17B995B" />
           {/* <style>
           {` 
           @page {

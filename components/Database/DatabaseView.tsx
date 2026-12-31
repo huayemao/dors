@@ -1367,9 +1367,14 @@ export function DatabaseView({
                           </HStack>
                         )}
 
-                        <Heading level={4} maxLines={2}>
+                        <Text
+                          type="body"
+                          weight="semibold"
+                          display="block"
+                          maxLines={2}
+                        >
                           {rowTitle}
-                        </Heading>
+                        </Text>
 
                         {rowDesc && (
                           <Text
@@ -1553,7 +1558,7 @@ export function DatabaseView({
                   <VStack gap={3} width="100%">
                     <HStack justify="between" vAlign="center" width="100%">
                       <HStack gap={2} vAlign="center">
-                        <Heading level={3}>{group.name}</Heading>
+                        <Heading level={2}>{group.name}</Heading>
                         <Text
                           type="supporting"
                           color="secondary"
@@ -1720,7 +1725,7 @@ export function DatabaseView({
           <form onSubmit={handleInlineFormSubmit} className="w-full">
             <VStack gap={4} width="100%">
               <VStack gap={0.5}>
-                <Heading level={3}>快速录入记录</Heading>
+                <Heading level={2}>快速录入记录</Heading>
                 <Text type="supporting" color="secondary">
                   提交后立即写入当前数据表，随后可点击右上角「保存更改」持久化到服务器
                 </Text>
@@ -1764,7 +1769,7 @@ export function DatabaseView({
               width="100%"
             >
               <VStack gap={0.5}>
-                <Heading level={4}>标准 Markdown 数据源（GFM 表格）</Heading>
+                <Heading level={2}>标准 Markdown 数据源（GFM 表格）</Heading>
                 <Text type="supporting" color="secondary">
                   纯标准 Markdown，可直接复制到任意 Markdown 编辑器渲染，也可反向解析回数据表
                 </Text>

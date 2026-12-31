@@ -32,6 +32,10 @@ class RevisionPlugin {
 const nextConfig = {
   output: 'standalone',
   cacheMaxMemorySize: 100, // Limit Next.js server in-memory cache to 50MB
+  // Ensure SEO audit tools, search crawlers, and AI bots always receive
+  // complete non-streaming HTML instead of Suspense <div hidden id="S:0"> shells.
+  htmlLimitedBots:
+    /Mediapartners-Google|Googlebot|Slurp|DuckDuckBot|baiduspider|yandex|sogou|360Spider|YisouSpider|Bytespider|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Seobility|SeobilityBot|AhrefsBot|SemrushBot|Screaming Frog|MJ12bot|DotBot|GPTBot|ClaudeBot|PerplexityBot|curl|Wget/i,
   // Disable Turbopack and use webpack instead to maintain compatibility with custom webpack configuration
   turbopack: {
     // resolveAlias: {

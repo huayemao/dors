@@ -4,7 +4,6 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { StackItem } from "@astryxdesign/core/Stack";
 import { Grid } from "@astryxdesign/core/Grid";
-import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Link } from "@astryxdesign/core/Link";
 import { Divider } from "@astryxdesign/core/Divider";
@@ -28,7 +27,9 @@ export async function Footer({
           <VStack gap={3} hAlign="start">
             <HStack gap={2} vAlign="center">
               <DorsBrandMark size={36} />
-              <Heading level={4}>{SITE_META.name}</Heading>
+              <Text type="large" weight="semibold">
+                {SITE_META.name}
+              </Text>
             </HStack>
             <Text color="secondary" as="p">
               {brandDescription || SITE_META.introduction}

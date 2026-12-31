@@ -4,7 +4,6 @@ import { Grid } from "@astryxdesign/core/Grid";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { AspectRatio } from "@astryxdesign/core/AspectRatio";
-import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { Token } from "@astryxdesign/core/Token";
@@ -99,13 +98,14 @@ export function Books({ data }: { data: BookSummary[] }) {
                         width="100%"
                         gap={2}
                       >
-                        <Heading
-                          level={4}
+                        <Text
+                          type="body"
+                          weight="semibold"
                           maxLines={1}
                           className="min-w-0 flex-1 truncate"
                         >
                           {book.title || "未命名知识库"}
-                        </Heading>
+                        </Text>
                         <Text
                           type="supporting"
                           color="secondary"

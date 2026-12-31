@@ -86,7 +86,7 @@ export function CategoryShowcaseCard({
           <VStack gap={1.5} padding={4} width="100%" hAlign="stretch">
             <HStack justify="between" vAlign="center" width="100%" gap={2}>
               <Heading
-                level={4}
+                level={3}
                 maxLines={1}
                 className="min-w-0 flex-1 truncate"
               >
@@ -158,13 +158,15 @@ export function ArticleLibraryCard({ post }: { post: GardenFeedPost }) {
               width="100%"
               hAlign="stretch"
             >
-              <Heading
-                level={4}
+              <Text
+                type="body"
+                weight="semibold"
+                display="block"
                 maxLines={1}
                 className="w-full min-w-0 truncate"
               >
                 {post.title}
-              </Heading>
+              </Text>
 
               <Text
                 type="supporting"
