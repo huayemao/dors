@@ -27,7 +27,8 @@ interface ParsedVideoSource {
 function parseVideoSource(
   rawUrl: string,
   explicitBvid?: string,
-  explicitPlatform?: string
+  explicitPlatform?: string,
+  preferDirect?: boolean
 ): ParsedVideoSource {
   const url = (rawUrl || "").trim();
 
@@ -81,11 +82,17 @@ function parseVideoSource(
     };
   }
 
-  // Direct media files or internal /api/files/ video
+  // Direct media files or internal /api/files/ video (both relative and absolute URLs)
   const cleanPath = url.split(/[?#]/)[0].toLowerCase();
+  const isKnownNonEmbeddablePlatform =
+    /douyin\.com|xiaohongshu\.com|xhslink\.com|v\.qq\.com|ixigua\.com|b23\.tv|bilibili\.com/i.test(
+      url
+    );
+
   if (
-    /\.(mp4|webm|mov|m4v|ogg|ogv)$/.test(cleanPath) ||
-    url.startsWith("/api/files/")
+    /\.(mp4|webm|mov|m4v|ogg|ogv|mkv)$/.test(cleanPath) ||
+    cleanPath.includes("/api/files/") ||
+    (preferDirect && Boolean(url) && !isKnownNonEmbeddablePlatform)
   ) {
     return {
       kind: "direct",
@@ -132,11 +139,13 @@ export function VideoCard({
   children,
 }: VideoCardProps) {
   const [playing, setPlaying] = useState(false);
+  const [playError, setPlayError] = useState(false);
 
   const rawSource = src || url || "";
+  const preferDirect = Boolean(src);
   const parsed = useMemo(
-    () => parseVideoSource(rawSource, bvid, platform),
-    [rawSource, bvid, platform]
+    () => parseVideoSource(rawSource, bvid, platform, preferDirect),
+    [rawSource, bvid, platform, preferDirect]
   );
 
   const effectivePoster = poster || parsed.autoPoster || "";
@@ -154,14 +163,33 @@ export function VideoCard({
       {/* Stage */}
       <div className={`relative w-full overflow-hidden bg-zinc-950 ${aspectClass}`}>
         {playing && parsed.kind === "direct" ? (
-          <video
-            src={parsed.externalUrl}
-            poster={effectivePoster || undefined}
-            controls
-            autoPlay
-            playsInline
-            className="h-full w-full object-contain bg-black"
-          />
+          playError ? (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-4 text-center text-white/80">
+              <Film className="size-10 text-white/40" />
+              <p className="m-0 text-sm">当前浏览器无法直接解码该视频，请在新窗口打开播放</p>
+              <a
+                href={parsed.externalUrl}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium text-white no-underline hover:bg-white/25"
+              >
+                <span>打开视频链接</span>
+                <ExternalLink className="size-3.5" />
+              </a>
+            </div>
+          ) : (
+            <video
+              key={parsed.externalUrl}
+              src={parsed.externalUrl}
+              poster={effectivePoster || undefined}
+              controls
+              autoPlay
+              playsInline
+              preload="auto"
+              onError={() => setPlayError(true)}
+              className="h-full w-full object-contain bg-black"
+            />
+          )
         ) : playing && parsed.embedUrl ? (
           <iframe
             src={parsed.embedUrl}
@@ -178,6 +206,14 @@ export function VideoCard({
                 alt={title || "视频封面"}
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+            ) : parsed.kind === "direct" && parsed.externalUrl ? (
+              <video
+                src={`${parsed.externalUrl}#t=0.1`}
+                preload="metadata"
+                muted
+                playsInline
+                className="h-full w-full object-cover"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-900 via-stone-800 to-zinc-900">
@@ -205,7 +241,10 @@ export function VideoCard({
             {canInlinePlay ? (
               <button
                 type="button"
-                onClick={() => setPlaying(true)}
+                onClick={() => {
+                  setPlayError(false);
+                  setPlaying(true);
+                }}
                 aria-label={`播放视频：${title || "视频"}`}
                 className="absolute inset-0 flex items-center justify-center cursor-pointer"
               >
@@ -217,7 +256,7 @@ export function VideoCard({
               <a
                 href={parsed.externalUrl}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener noreferrer nofollow"
                 aria-label={`前往原站观看：${title || "视频"}`}
                 className="absolute inset-0 flex items-center justify-center no-underline"
               >
@@ -251,11 +290,11 @@ export function VideoCard({
             ) : null}
           </div>
 
-          {parsed.externalUrl ? (
+          {parsed.externalUrl && parsed.kind !== "direct" ? (
             <a
               href={parsed.externalUrl}
               target="_blank"
-              rel="noopener noreferrer"
+              rel="noopener noreferrer nofollow"
               className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[var(--color-border)] px-2.5 py-1 text-xs font-medium text-[var(--color-text-secondary)] no-underline transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)]"
             >
               <span>原站观看</span>

@@ -19,6 +19,7 @@ import {
   Folder,
   FolderOpen,
   LayoutDashboard,
+  LayoutGrid,
   Moon,
   PanelBottom,
   Plus,
@@ -33,6 +34,7 @@ import { DorsBrandMark } from "@/components/Nav/Logo";
 const CONTENT_NAV_ITEMS = [
   { label: "概览", href: "/admin", segment: "", icon: LayoutDashboard },
   { label: "文章管理", href: "/admin/posts", segment: "posts", icon: FileText },
+  { label: "常青圃卡片", href: "/admin/evergreen", segment: "evergreen", icon: LayoutGrid },
   { label: "小工具管理", href: "/admin/tools", segment: "tools", icon: Wrench },
   { label: "分类管理", href: "/admin/categories", segment: "categories", icon: FolderOpen },
   { label: "标签管理", href: "/admin/tags", segment: "tags", icon: Tags },

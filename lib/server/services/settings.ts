@@ -15,12 +15,13 @@ export type ActivityCardDisplayMode = "carousel" | "list";
 export type { ActivityCardConfig, EvergreenBlockType };
 
 export interface ActivityCardPostItem {
-  id: number;
+  id: number | string;
   title: string;
   excerpt: string;
   href: string;
   cover_image?: any;
   dateLabel: string;
+  isExternal?: boolean;
 }
 
 export interface ActivityCardData extends ActivityCardConfig {
@@ -84,10 +85,38 @@ export const getActivityCards = unstable_cache(async (): Promise<ActivityCardDat
     const ids = Array.isArray(card.postIds)
       ? card.postIds.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0)
       : [];
-    const posts = ids
+    const postItems = ids
       .map((id) => postMap.get(id))
       .filter((item): item is ActivityCardPostItem => Boolean(item));
     const blockType = resolveBlockType(card);
+    const rawLinks = Array.isArray(card.links) ? card.links : [];
+
+    // For carousel and post-list containers, merge custom links right alongside posts
+    const customLinkItems: ActivityCardPostItem[] =
+      blockType === "carousel" || blockType === "post-list"
+        ? rawLinks
+            .filter(
+              (l) =>
+                l &&
+                typeof l.label === "string" &&
+                l.label.trim().length > 0 &&
+                typeof l.href === "string" &&
+                l.href.trim().length > 0
+            )
+            .map((l, idx) => {
+              const href = l.href.trim();
+              const isExternal = /^https?:\/\//i.test(href);
+              return {
+                id: l.id || `link-${idx}-${href}`,
+                title: l.label.trim(),
+                excerpt: (l.description || "").trim(),
+                href,
+                cover_image: l.imgUrl?.trim() || undefined,
+                dateLabel: (l.badge || "").trim(),
+                isExternal,
+              };
+            })
+        : [];
 
     return {
       ...card,
@@ -97,8 +126,8 @@ export const getActivityCards = unstable_cache(async (): Promise<ActivityCardDat
       displayMode: blockType === "post-list" ? "list" : card.displayMode === "list" ? "list" : "carousel",
       colSpan: normalizeColSpan(card.colSpan),
       rowSpan: normalizeRowSpan(card.rowSpan),
-      links: Array.isArray(card.links) ? card.links : [],
-      posts,
+      links: rawLinks,
+      posts: [...postItems, ...customLinkItems],
     };
   });
 }, ['activity_cards'], {

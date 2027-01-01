@@ -45,6 +45,7 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
       "accept-ranges": "bytes",
       "Access-Control-Allow-Origin": "*",
       "Content-Type": mimeType,
+      "Content-Disposition": "inline",
       "Cache-Control": "public, max-age=604800, stale-while-revalidate=2592000",
     };
 

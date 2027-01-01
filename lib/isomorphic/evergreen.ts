@@ -15,7 +15,7 @@ export type EvergreenTone =
   | "plum"
   | "ink";
 
-export type EvergreenOverlayStyle = "dark" | "subtle" | "glass";
+export type EvergreenOverlayStyle = "none" | "subtle" | "glass" | "dark";
 
 export type EvergreenColSpan = 3 | 4 | 5 | 6 | 7 | 8 | 9 | 12;
 export type EvergreenRowSpan = 1 | 2 | 3;
@@ -26,6 +26,7 @@ export interface EvergreenLinkItem {
   description?: string;
   href: string;
   badge?: string;
+  imgUrl?: string;
 }
 
 export interface ActivityCardConfig {
@@ -191,9 +192,9 @@ export const COL_SPAN_CLASSES: Record<EvergreenColSpan, string> = {
 };
 
 export const ROW_SPAN_CLASSES: Record<EvergreenRowSpan, string> = {
-  1: "lg:row-span-1",
-  2: "lg:row-span-2",
-  3: "lg:row-span-3",
+  1: "md:row-span-1 lg:row-span-1",
+  2: "md:row-span-2 lg:row-span-2",
+  3: "md:row-span-3 lg:row-span-3",
 };
 
 export const VALID_COL_SPANS: EvergreenColSpan[] = [3, 4, 5, 6, 7, 8, 9, 12];

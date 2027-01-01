@@ -9,7 +9,7 @@ module.exports = withShurikenUI({
 		"app/**/*.{js,jsx,ts,tsx}",
 		"pages/**/*.{js,ts,jsx,tsx}",
 		"components/**/*.{js,jsx,ts,tsx}",
-		"lib/**/*.{js,jsx,tsx}",
+		"lib/**/*.{js,jsx,ts,tsx}",
 		"node_modules/@glint-ui/react/dist/**/*.js",
 	],
 	darkMode: ["class"],

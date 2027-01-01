@@ -9,6 +9,7 @@ import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { Icon } from "@astryxdesign/core/Icon";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { Link } from "@astryxdesign/core/Link";
 import { Divider } from "@astryxdesign/core/Divider";
@@ -26,8 +27,44 @@ import {
   type EvergreenOverlayStyle,
 } from "@/lib/isomorphic/evergreen";
 
-function getFallbackCover(seed: number): string {
-  return `/img/covers/cover-${(Math.abs(seed || 1) % 6) + 1}.svg`;
+function getFallbackCover(seed: number | string): string {
+  let num = typeof seed === "number" ? seed : 1;
+  if (typeof seed === "string") {
+    num = Array.from(seed).reduce((acc, ch) => acc + ch.charCodeAt(0), 0) || 1;
+  }
+  return `/img/covers/cover-${(Math.abs(num || 1) % 6) + 1}.svg`;
+}
+
+function isExternalHref(href?: string): boolean {
+  return Boolean(href && /^https?:\/\//i.test(href));
+}
+
+function SmartLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  if (isExternalHref(href)) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer nofollow"
+        className={className}
+      >
+        {children}
+      </a>
+    );
+  }
+  return (
+    <NextLink href={href || "#"} className={className}>
+      {children}
+    </NextLink>
+  );
 }
 
 function ImageOverlayContent({
@@ -139,6 +176,111 @@ function ContainerCarousel({
     setActiveIndex((prev) => (prev - 1 + posts.length) % posts.length);
   const goNext = () => setActiveIndex((prev) => (prev + 1) % posts.length);
 
+  const effectiveOverlay: EvergreenOverlayStyle = card.overlayStyle || "none";
+
+  // Default: clean overlay-free layout (unobstructed cover + crisp opaque bottom info bar)
+  if (effectiveOverlay === "none") {
+    return (
+      <Card
+        padding={0}
+        className="group relative h-full min-h-0 overflow-hidden transition-shadow duration-200 hover:shadow-md"
+      >
+        <div
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          className="flex flex-col h-full min-h-0"
+        >
+          <SmartLink
+            href={current.href}
+            className={`block relative min-h-0 overflow-hidden bg-[var(--color-background-muted)] no-underline ${
+              featured
+                ? "aspect-[16/10] md:aspect-auto md:flex-1"
+                : "aspect-[16/9] md:aspect-auto md:flex-1"
+            }`}
+          >
+            <CoverImage
+              src={current.cover_image}
+              fallbackSrc={getFallbackCover(current.id)}
+              alt={current.title}
+              width={featured ? 960 : 640}
+              height={featured ? 540 : 360}
+              priority={featured}
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+          </SmartLink>
+
+          <HStack
+            justify="between"
+            vAlign="center"
+            gap={3}
+            paddingInline={featured ? 5 : 4}
+            paddingBlock={featured ? 4 : 3}
+            width="100%"
+            className="shrink-0 border-t border-[var(--color-border)] bg-[var(--color-background-surface)]"
+          >
+            <SmartLink
+              href={current.href}
+              className="block min-w-0 flex-1 no-underline"
+            >
+              <VStack gap={0.5} width="100%">
+                <Text
+                  type="supporting"
+                  color="secondary"
+                  maxLines={1}
+                  className="truncate"
+                >
+                  {current.dateLabel
+                    ? `${card.eyebrow || card.title} · ${current.dateLabel}`
+                    : card.eyebrow || card.title}
+                </Text>
+                <Heading
+                  level={2}
+                  maxLines={1}
+                  className={`truncate ${featured ? "text-lg" : "text-base"}`}
+                >
+                  {current.title}
+                </Heading>
+                {current.excerpt ? (
+                  <Text
+                    type="supporting"
+                    color="secondary"
+                    display="block"
+                    maxLines={1}
+                    className="truncate"
+                  >
+                    {current.excerpt}
+                  </Text>
+                ) : null}
+              </VStack>
+            </SmartLink>
+
+            {canNavigate && (
+              <HStack gap={1} vAlign="center" className="shrink-0">
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  label="上一项"
+                  icon={<ChevronLeft className="size-4" />}
+                  onClick={goPrev}
+                />
+                <Text type="supporting" color="secondary" hasTabularNumbers>
+                  {activeIndex + 1}/{posts.length}
+                </Text>
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  label="下一项"
+                  icon={<ChevronRight className="size-4" />}
+                  onClick={goNext}
+                />
+              </HStack>
+            )}
+          </HStack>
+        </div>
+      </Card>
+    );
+  }
+
   return (
     <Card
       padding={0}
@@ -149,11 +291,11 @@ function ContainerCarousel({
         onMouseLeave={() => setPaused(false)}
         className={`relative w-full h-full min-h-0 ${
           featured
-            ? "aspect-[16/10] lg:aspect-auto"
-            : "aspect-[16/9] lg:aspect-auto"
+            ? "aspect-[16/10] md:aspect-auto"
+            : "aspect-[16/9] md:aspect-auto"
         }`}
       >
-        <NextLink
+        <SmartLink
           href={current.href}
           className="block absolute inset-0 w-full h-full no-underline"
         >
@@ -175,10 +317,10 @@ function ContainerCarousel({
                 : card.eyebrow || undefined
             }
             size={featured ? "lg" : "md"}
-            overlayStyle={card.overlayStyle || "dark"}
+            overlayStyle={effectiveOverlay}
             headingTag={card.title ? "h3" : "h2"}
           />
-        </NextLink>
+        </SmartLink>
 
         {/* Container h2 heading pill on top-left */}
         {card.title ? (
@@ -320,6 +462,8 @@ function ContainerPostList({
                   <ListItem
                     key={post.id}
                     href={post.href}
+                    target={post.isExternal ? "_blank" : undefined}
+                    rel={post.isExternal ? "noopener noreferrer nofollow" : undefined}
                     label={post.title}
                     startContent={
                       card.showThumbnails ? (
@@ -655,7 +799,7 @@ function LinkGridTile({ card }: { card: ActivityCardData }) {
                   key={item.id || item.href + item.label}
                   href={item.href || "#"}
                   target={isExternal ? "_blank" : undefined}
-                  rel={isExternal ? "noopener noreferrer" : undefined}
+                  rel={isExternal ? "noopener noreferrer nofollow" : undefined}
                   className={`group/link flex items-center justify-between gap-2 rounded-lg border px-3 py-2 no-underline transition-colors ${
                     isDarkSurface
                       ? "border-white/15 bg-white/5 hover:bg-white/10 text-white"
@@ -716,11 +860,95 @@ function SingleActivityTile({
   index: number;
 }) {
   const fallback = getFallbackCover(card.postId || index + 1);
+  const effectiveOverlay: EvergreenOverlayStyle = card.overlayStyle || "none";
+
+  // Default: clean overlay-free layout (unobstructed cover + crisp opaque bottom info bar)
+  if (effectiveOverlay === "none") {
+    return (
+      <SmartLink
+        href={card.href || "#"}
+        className="group block h-full min-h-0 no-underline rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      >
+        <Card
+          padding={0}
+          className="h-full min-h-0 overflow-hidden transition-shadow duration-200 group-hover:shadow-md"
+        >
+          <div className="flex flex-col h-full min-h-0">
+            <div
+              className={`relative min-h-0 overflow-hidden bg-[var(--color-background-muted)] ${
+                size === "lg"
+                  ? "aspect-[16/10] md:aspect-auto md:flex-1"
+                  : "aspect-[16/9] md:aspect-auto md:flex-1"
+              }`}
+            >
+              <CoverImage
+                src={card.imgUrl || undefined}
+                fallbackSrc={fallback}
+                alt={card.title}
+                width={size === "lg" ? 960 : 640}
+                height={size === "lg" ? 600 : 360}
+                priority={index === 0}
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+            </div>
+
+            <HStack
+              justify="between"
+              vAlign="center"
+              gap={3}
+              paddingInline={size === "lg" ? 5 : 4}
+              paddingBlock={size === "lg" ? 4 : 3}
+              width="100%"
+              className="shrink-0 border-t border-[var(--color-border)] bg-[var(--color-background-surface)]"
+            >
+              <VStack gap={0.5} className="min-w-0 flex-1">
+                {card.eyebrow || card.info ? (
+                  <Text
+                    type="supporting"
+                    color="secondary"
+                    maxLines={1}
+                    className="truncate text-[11px] uppercase tracking-wider"
+                  >
+                    {[card.eyebrow, card.info].filter(Boolean).join(" · ")}
+                  </Text>
+                ) : null}
+                <Heading
+                  level={2}
+                  maxLines={1}
+                  className={`truncate ${size === "lg" ? "text-lg" : "text-base"}`}
+                >
+                  {card.title}
+                </Heading>
+                {card.description ? (
+                  <Text
+                    type="supporting"
+                    color="secondary"
+                    display="block"
+                    maxLines={1}
+                    className="truncate"
+                  >
+                    {card.description}
+                  </Text>
+                ) : null}
+              </VStack>
+
+              <HStack gap={0.5} vAlign="center" className="shrink-0">
+                <Text type="supporting" color="secondary" weight="medium">
+                  {card.actionName || "开始探索"}
+                </Text>
+                <ChevronRight className="size-3.5 text-[var(--color-text-secondary)] transition-transform group-hover:translate-x-0.5" />
+              </HStack>
+            </HStack>
+          </div>
+        </Card>
+      </SmartLink>
+    );
+  }
 
   return (
-    <NextLink
+    <SmartLink
       href={card.href || "#"}
-      className="group block h-full no-underline rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      className="group block h-full min-h-0 no-underline rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
     >
       <Card
         padding={0}
@@ -729,8 +957,8 @@ function SingleActivityTile({
         <div
           className={`relative w-full h-full overflow-hidden bg-[var(--color-background-muted)] ${
             size === "lg"
-              ? "aspect-[16/10] lg:aspect-auto"
-              : "aspect-[16/9] lg:aspect-auto"
+              ? "aspect-[16/10] md:aspect-auto"
+              : "aspect-[16/9] md:aspect-auto"
           }`}
         >
           <CoverImage
@@ -755,12 +983,12 @@ function SingleActivityTile({
             eyebrow={card.eyebrow}
             actionName={card.actionName || "开始探索"}
             size={size}
-            overlayStyle={card.overlayStyle || "dark"}
+            overlayStyle={effectiveOverlay}
             headingTag="h2"
           />
         </div>
       </Card>
-    </NextLink>
+    </SmartLink>
   );
 }
 
@@ -803,13 +1031,13 @@ export function EvergreenHeroCollage({
   if (cards.length === 0) return null;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12 lg:auto-rows-[196px] gap-4 items-stretch w-full grid-flow-dense">
+    <div className="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12 md:auto-rows-[180px] lg:auto-rows-[196px] gap-4 items-stretch w-full grid-flow-dense">
       {cards.map((card, index) => {
         const { colSpan, rowSpan } = resolveGridSpan(card, index, cards.length);
         return (
           <div
             key={card.id || index}
-            className={`h-full min-h-0 ${COL_SPAN_CLASSES[colSpan]} ${ROW_SPAN_CLASSES[rowSpan]}`}
+            className={`h-full min-h-0 overflow-hidden ${COL_SPAN_CLASSES[colSpan]} ${ROW_SPAN_CLASSES[rowSpan]}`}
           >
             {renderEvergreenBlock(card, index, colSpan, rowSpan)}
           </div>

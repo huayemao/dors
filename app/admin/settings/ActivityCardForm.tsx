@@ -106,7 +106,7 @@ function createCardByType(blockType: EvergreenBlockType): ActivityCardEntity {
     rowSpan: meta.defaultRowSpan,
     eyebrow: "",
     tone: "default",
-    overlayStyle: "dark",
+    overlayStyle: "none",
     align: "left",
     imagePosition: "left",
     showThumbnails: false,
@@ -225,7 +225,7 @@ function normalizeInitialCards(
       rowSpan: normalizeRowSpan(e.rowSpan) ?? fallbackSpan.rowSpan,
       eyebrow: e.eyebrow || "",
       tone: (e.tone as EvergreenTone) || "default",
-      overlayStyle: (e.overlayStyle as EvergreenOverlayStyle) || "dark",
+      overlayStyle: (e.overlayStyle as EvergreenOverlayStyle) || "none",
       align: e.align === "center" ? "center" : "left",
       imagePosition: e.imagePosition === "right" ? "right" : "left",
       showThumbnails: Boolean(e.showThumbnails),
@@ -707,7 +707,7 @@ export function ActivityCardForm({ settings }: ActivityCardFormProps) {
               ) : (
                 <div
                   ref={canvasRef}
-                  className="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12 lg:auto-rows-[132px] gap-3 grid-flow-dense w-full"
+                  className="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12 md:auto-rows-[132px] lg:auto-rows-[132px] gap-3 grid-flow-dense w-full"
                 >
                   {items.map((item, idx) => {
                     const idStr = String(item.id);
@@ -1303,18 +1303,19 @@ function BlockInspector({
       <VStack gap={3} width="100%">
         {(blockType === "hero-image" || blockType === "carousel") && (
           <Selector
-            label="遮罩风格"
+            label="封面图文风格"
             width="100%"
-            value={item.overlayStyle || "dark"}
+            value={item.overlayStyle || "none"}
             onChange={(val) =>
               onChange({
-                overlayStyle: (val as EvergreenOverlayStyle) || "dark",
+                overlayStyle: (val as EvergreenOverlayStyle) || "none",
               })
             }
             options={[
-              { value: "dark", label: "深邃渐变遮罩（经典）" },
-              { value: "subtle", label: "轻柔渐变遮罩" },
+              { value: "none", label: "图文分离（推荐 · 无遮罩）" },
+              { value: "subtle", label: "轻柔底部渐变遮罩" },
               { value: "glass", label: "底部毛玻璃浮卡" },
+              { value: "dark", label: "深邃渐变遮罩" },
             ]}
           />
         )}
@@ -1432,14 +1433,20 @@ function BlockInspector({
           />
         )}
 
-        {blockType === "link-grid" && (
+        {(blockType === "link-grid" ||
+          blockType === "carousel" ||
+          blockType === "post-list") && (
           <VStack gap={2} width="100%">
             <HStack justify="between" vAlign="center" width="100%">
-              <Text type="label">快捷入口列表 ({links.length})</Text>
+              <Text type="label">
+                {blockType === "link-grid"
+                  ? `快捷入口列表 (${links.length})`
+                  : `自定义链接（与文章混排 · ${links.length}）`}
+              </Text>
               <Button
                 size="sm"
                 variant="secondary"
-                label="新增入口"
+                label="新增链接"
                 icon={<Plus className="size-3.5" />}
                 onClick={handleAddLink}
               />
@@ -1453,7 +1460,7 @@ function BlockInspector({
                       label="名称"
                       isLabelHidden
                       size="sm"
-                      placeholder="入口名称"
+                      placeholder="链接名称"
                       value={lnk.label}
                       onChange={(val) => handleUpdateLink(idx, { label: val })}
                       width="100%"
@@ -1462,15 +1469,15 @@ function BlockInspector({
                       label="角标"
                       isLabelHidden
                       size="sm"
-                      placeholder="角标"
+                      placeholder="角标/日期"
                       value={lnk.badge || ""}
                       onChange={(val) => handleUpdateLink(idx, { badge: val })}
-                      width={80}
+                      width={88}
                     />
                     <IconButton
                       size="sm"
                       variant="ghost"
-                      label="删除入口"
+                      label="删除链接"
                       icon={<Trash2 className="size-3.5" />}
                       onClick={() => handleRemoveLink(idx)}
                     />
@@ -1479,7 +1486,7 @@ function BlockInspector({
                     label="链接地址"
                     isLabelHidden
                     size="sm"
-                    placeholder="/books 或 https://..."
+                    placeholder="/navigation 或 https://..."
                     value={lnk.href}
                     onChange={(val) => handleUpdateLink(idx, { href: val })}
                     width="100%"
@@ -1495,6 +1502,20 @@ function BlockInspector({
                     }
                     width="100%"
                   />
+                  {(blockType === "carousel" ||
+                    (blockType === "post-list" && item.showThumbnails)) && (
+                    <TextInput
+                      label="封面图 URL"
+                      isLabelHidden
+                      size="sm"
+                      placeholder="封面图片 URL（可选）"
+                      value={lnk.imgUrl || ""}
+                      onChange={(val) =>
+                        handleUpdateLink(idx, { imgUrl: val })
+                      }
+                      width="100%"
+                    />
+                  )}
                 </VStack>
               </Card>
             ))}

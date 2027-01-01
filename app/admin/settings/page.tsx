@@ -8,7 +8,6 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { HiddenCatsForm } from "./HiddenCatsForm";
 import { NavItemsConfig } from "./ResourceForm";
 import { RevalidateButton } from "./RevalidateButton";
-import { ActivityCardForm } from "./ActivityCardForm";
 import { FooterForm } from "./FooterForm";
 import { SettingsTabs } from "./SettingsTabs";
 
@@ -18,7 +17,6 @@ const TABS = [
   { label: "缓存", value: "cache" },
   { label: "文章分类", value: "categories" },
   { label: "应用台", value: "navigation" },
-  { label: "常青圃卡片", value: "activity-cards" },
   { label: "页脚设置", value: "footer" },
   { label: "原始数据", value: "raw-data" },
 ];
@@ -33,15 +31,11 @@ export default async function AdminSettingsPage(props: {
   const activeTab = searchParams.tab || "cache";
 
   return (
-    <VStack
-      gap={5}
-      width="100%"
-      maxWidth={activeTab === "activity-cards" ? 1440 : 1200}
-    >
+    <VStack gap={5} width="100%" maxWidth={1200}>
       <VStack gap={1} hAlign="start">
         <Heading level={1}>站点设置</Heading>
         <Text type="supporting" color="secondary">
-          管理缓存刷新、隐藏分类、常青圃项目卡片、页脚与原始配置数据
+          管理缓存刷新、隐藏分类、应用台、页脚与原始配置数据
         </Text>
       </VStack>
 
@@ -70,15 +64,6 @@ export default async function AdminSettingsPage(props: {
           <VStack gap={3} hAlign="start">
             <Heading level={3}>应用台配置</Heading>
             <NavItemsConfig settings={settings} />
-          </VStack>
-        </Card>
-      )}
-
-      {activeTab === "activity-cards" && (
-        <Card padding={6}>
-          <VStack gap={3} hAlign="start">
-            <Heading level={3}>常青圃卡片配置</Heading>
-            <ActivityCardForm settings={settings} />
           </VStack>
         </Card>
       )}
