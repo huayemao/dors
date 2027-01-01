@@ -12,7 +12,6 @@ import NextLink from "next/link";
 import { Theme } from "@astryxdesign/core/theme";
 import { useMediaQuery } from "@astryxdesign/core/hooks";
 import { LinkProvider } from "@astryxdesign/core/Link";
-import { VStack } from "@astryxdesign/core/VStack";
 import { themes, defaultThemeSlug } from "@/astryx-themes";
 
 export type ThemeMode = "light" | "dark";
@@ -134,10 +133,7 @@ export function AstryxProvider({ children }: { children: React.ReactNode }) {
   return (
     <ThemeModeContext.Provider value={{ themeMode: mode, toggleMode }}>
       <Theme theme={themes[defaultThemeSlug]} mode={mode}>
-        <LinkProvider component={NextLinkAdapter}>
-          {children}
-          <VStack id="dors-portal-root" />
-        </LinkProvider>
+        <LinkProvider component={NextLinkAdapter}>{children}</LinkProvider>
       </Theme>
     </ThemeModeContext.Provider>
   );

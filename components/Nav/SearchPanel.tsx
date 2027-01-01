@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
-import { Lock } from "lucide-react";
-import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { Lock, X } from "lucide-react";
+import { Dialog } from "@astryxdesign/core/Dialog";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
@@ -15,6 +15,7 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Icon } from "@astryxdesign/core/Icon";
 import { Switch } from "@astryxdesign/core/Switch";
 import { Badge } from "@astryxdesign/core/Badge";
+import { Divider } from "@astryxdesign/core/Divider";
 
 type Post = {
   id: number;
@@ -48,12 +49,7 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
   const [includeProtected, setIncludeProtected] = useState<boolean>(true);
   const [authLoading, setAuthLoading] = useState<boolean>(false);
   const [authHint, setAuthHint] = useState<string | null>(null);
-  const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
   const userToggledRef = useRef<boolean>(false);
-
-  useEffect(() => {
-    setPortalRoot(document.getElementById("dors-portal-root") || document.body);
-  }, []);
 
   // Check current authentication status whenever the search dialog opens
   useEffect(() => {
@@ -183,34 +179,43 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
   const hasResults = results.posts.length > 0 || results.tags.length > 0;
   const isProtectedEnabled = isAuthenticated && includeProtected;
 
-  if (!portalRoot) {
-    return null;
-  }
-
-  return createPortal(
+  return (
     <Dialog
       isOpen={isOpen}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      width={560}
-      padding={4}
+      width={580}
+      maxHeight="82dvh"
+      padding={5}
     >
-      <VStack gap={4} className="min-h-0 flex-1 overflow-hidden">
-        <DialogHeader
-          title="搜索数字花园"
-          subtitle="检索文章标题、正文摘要与主题标签"
-          onOpenChange={(open) => {
-            if (!open) onClose();
-          }}
-        />
+      <VStack gap={4} width="100%" className="min-h-0 flex-1">
+        <HStack justify="between" vAlign="start" gap={3} width="100%">
+          <VStack gap={0.5} className="min-w-0 flex-1">
+            <Text type="large" weight="semibold">
+              搜索数字花园
+            </Text>
+            <Text type="supporting" color="secondary">
+              检索文章标题、正文摘要与主题标签
+            </Text>
+          </VStack>
+          <IconButton
+            size="sm"
+            variant="ghost"
+            label="关闭搜索"
+            icon={<X className="size-4" />}
+            onClick={() => onClose()}
+          />
+        </HStack>
 
-        <VStack gap={2} width="100%">
+        <Divider />
+
+        <VStack gap={3} width="100%">
           <TextInput
             type="search"
             label="搜索关键词"
             isLabelHidden
-            placeholder="输入关键词搜索文章或标签..."
+            placeholder="输入关键词搜索文章或标签…"
             startIcon="search"
             hasClear
             hasAutoFocus
@@ -226,7 +231,7 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
           <HStack justify="between" vAlign="center" wrap="wrap" gap={2} width="100%">
             <Switch
               size="sm"
-              label={isAuthenticated ? "包含私密文章" : "解锁并包含私密文章"}
+              label={isAuthenticated ? "包含私密文章" : "解锁私密文章"}
               value={isProtectedEnabled}
               isLoading={authLoading}
               onChange={(checked) => {
@@ -236,14 +241,14 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
             <Text type="supporting" color="secondary">
               {authHint
                 ? authHint
-                : isProtectedEnabled
-                  ? "已认证 · 包含私密文章"
-                  : isAuthenticated
-                    ? "已认证 · 仅公开文章"
-                    : "当前仅搜索公开文章"}
+                : isAuthenticated
+                  ? "管理员已认证"
+                  : "仅检索公开内容"}
             </Text>
           </HStack>
         </VStack>
+
+        <Divider />
 
         {!hasQuery ? (
           <Section variant="muted" padding={4}>
@@ -263,13 +268,13 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
             />
           </Section>
         ) : (
-          <VStack gap={4} isScrollable maxWidth="100%" className="min-h-0 flex-1 pr-1">
+          <VStack gap={4} isScrollable width="100%" className="min-h-0 flex-1 pr-1">
             {results.posts.length > 0 && (
-              <VStack gap={1.5}>
+              <VStack gap={1.5} width="100%">
                 <Text type="label" color="secondary">
                   文章 ({results.posts.length})
                 </Text>
-                <List density="compact" hasDividers edge="outset">
+                <List density="compact" hasDividers edge="padded">
                   {results.posts.map((post) => (
                     <ListItem
                       key={post.id}
@@ -318,7 +323,6 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
           </VStack>
         )}
       </VStack>
-    </Dialog>,
-    portalRoot
+    </Dialog>
   );
 };
