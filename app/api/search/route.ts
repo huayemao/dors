@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import {
-  attachAuthCookie,
-  isAuthenticated,
-  isBasicAuthenticated,
-  isSessionCookieAuthenticated,
-} from "@/lib/server/isAuthenticated";
+import { isAuthenticated } from "@/lib/server/isAuthenticated";
 
 interface PostResult {
   id: number;
@@ -33,7 +28,7 @@ export async function GET(request: NextRequest): Promise<Response> {
     const idsParam = searchParams.get("ids");
     const q = (searchParams.get("q") || "").trim();
     const limit = Math.min(Math.max(Number(searchParams.get("limit")) || 20, 1), 50);
-    const isAuth = isAuthenticated(request);
+    const isAuth = await isAuthenticated(request);
 
     if (idsParam) {
       const ids = Array.from(
@@ -114,9 +109,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       return Response.json({ error: "Missing search query" }, { status: 400 });
     }
 
-    const hasBasicAuth = isBasicAuthenticated(request);
-    const hasCookieAuth = isSessionCookieAuthenticated(request);
-    const isAuth = hasBasicAuth || hasCookieAuth;
+    const isAuth = await isAuthenticated(request);
     const shouldIncludeProtected = isAuth && includeProtected;
 
     const results: SearchResponse = {
@@ -160,15 +153,9 @@ export async function POST(request: NextRequest): Promise<Response> {
     results.posts = posts;
     results.tags = tags;
 
-    const response = NextResponse.json(results, {
+    return NextResponse.json(results, {
       headers: { "Cache-Control": "no-store" },
     });
-
-    if (hasBasicAuth && !hasCookieAuth) {
-      attachAuthCookie(request, response);
-    }
-
-    return response;
   } catch (error) {
     console.error("Search route error:", error);
     return Response.json({ error: "搜索失败，请稍后再试" }, { status: 500 });

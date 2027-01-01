@@ -9,6 +9,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Section } from "@astryxdesign/core/Section";
 import { List, ListItem } from "@astryxdesign/core/List";
+import { Link } from "@astryxdesign/core/Link";
 import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
@@ -33,6 +34,7 @@ type Tag = {
 interface SearchPanelProps {
   isOpen: boolean;
   onClose: () => void;
+  initialAuthenticated?: boolean;
 }
 
 interface SearchResult {
@@ -40,16 +42,24 @@ interface SearchResult {
   tags: Tag[];
 }
 
-export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
+export const SearchPanel = ({
+  isOpen,
+  onClose,
+  initialAuthenticated = false,
+}: SearchPanelProps) => {
   const [query, setQuery] = useState<string>("");
   const [results, setResults] = useState<SearchResult>({ posts: [], tags: [] });
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(
+    initialAuthenticated
+  );
   const [includeProtected, setIncludeProtected] = useState<boolean>(true);
-  const [authLoading, setAuthLoading] = useState<boolean>(false);
-  const [authHint, setAuthHint] = useState<string | null>(null);
   const userToggledRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    setIsAuthenticated(initialAuthenticated);
+  }, [initialAuthenticated]);
 
   // Check current authentication status whenever the search dialog opens
   useEffect(() => {
@@ -66,7 +76,6 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
         if (cancelled || !data) return;
         const authed = Boolean(data.authenticated);
         setIsAuthenticated(authed);
-        setAuthHint(null);
         if (authed && !userToggledRef.current) {
           setIncludeProtected(true);
         }
@@ -79,45 +88,6 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
       cancelled = true;
     };
   }, [isOpen]);
-
-  const handleToggleProtected = async (checked: boolean) => {
-    setAuthHint(null);
-    if (!checked) {
-      userToggledRef.current = true;
-      setIncludeProtected(false);
-      return;
-    }
-
-    if (isAuthenticated) {
-      userToggledRef.current = true;
-      setIncludeProtected(true);
-      return;
-    }
-
-    setAuthLoading(true);
-    try {
-      const response = await fetch("/api/auth/session", {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-      });
-      if (response.ok) {
-        userToggledRef.current = true;
-        setIsAuthenticated(true);
-        setIncludeProtected(true);
-      } else {
-        setIsAuthenticated(false);
-        setIncludeProtected(false);
-        setAuthHint("未完成认证，当前仅搜索公开内容");
-      }
-    } catch {
-      setIsAuthenticated(false);
-      setIncludeProtected(false);
-      setAuthHint("认证请求失败，请稍后重试");
-    } finally {
-      setAuthLoading(false);
-    }
-  };
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -228,24 +198,36 @@ export const SearchPanel = ({ isOpen, onClose }: SearchPanelProps) => {
             statusVariant="detached"
           />
 
-          <HStack justify="between" vAlign="center" wrap="wrap" gap={2} width="100%">
-            <Switch
-              size="sm"
-              label={isAuthenticated ? "包含私密文章" : "解锁私密文章"}
-              value={isProtectedEnabled}
-              isLoading={authLoading}
-              onChange={(checked) => {
-                void handleToggleProtected(checked);
-              }}
-            />
-            <Text type="supporting" color="secondary">
-              {authHint
-                ? authHint
-                : isAuthenticated
-                  ? "管理员已认证"
-                  : "仅检索公开内容"}
-            </Text>
-          </HStack>
+          {isAuthenticated ? (
+            <HStack justify="between" vAlign="center" wrap="wrap" gap={2} width="100%">
+              <Switch
+                size="sm"
+                label="包含私密文章"
+                value={isProtectedEnabled}
+                onChange={(checked) => {
+                  userToggledRef.current = true;
+                  setIncludeProtected(checked);
+                }}
+              />
+              <Text type="supporting" color="secondary">
+                管理员已登录
+              </Text>
+            </HStack>
+          ) : (
+            <HStack justify="between" vAlign="center" wrap="wrap" gap={2} width="100%">
+              <Text type="supporting" color="secondary">
+                当前仅检索公开内容
+              </Text>
+              <Link
+                href="/login"
+                type="supporting"
+                color="secondary"
+                onClick={() => onClose()}
+              >
+                管理员登录
+              </Link>
+            </HStack>
+          )}
         </VStack>
 
         <Divider />

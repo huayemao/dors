@@ -27,6 +27,7 @@ type Props = {
   data: Awaited<ReturnType<typeof getPost>>;
   relatedPosts: Awaited<ReturnType<typeof getRelatedPosts>>;
   books?: Awaited<ReturnType<typeof getBooksByPostId>>;
+  canEdit?: boolean;
 };
 
 type BookChapterItem = {
@@ -39,6 +40,7 @@ export default async function Post({
   data: post,
   relatedPosts: posts,
   books,
+  canEdit = false,
 }: Props) {
   if (!post) {
     return null;
@@ -165,6 +167,7 @@ export default async function Post({
               books={books}
               relatedPosts={posts}
               toc={toc}
+              canEdit={canEdit}
             />
 
             {/* Sticky Mobile "On this page" Selector */}
@@ -262,7 +265,7 @@ export default async function Post({
           </VStack>
 
           {/* Desktop Sticky Right Rail: Live Outline + Quick Actions */}
-          <Aside post={post} posts={posts} toc={toc} />
+          <Aside post={post} posts={posts} toc={toc} canEdit={canEdit} />
         </HStack>
       </Center>
     </Section>

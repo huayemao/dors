@@ -39,6 +39,7 @@ interface Props {
   books?: Awaited<ReturnType<typeof getBooksByPostId>>;
   relatedPosts?: any[];
   toc?: Toc | null;
+  canEdit?: boolean;
 }
 
 const PostHead = ({
@@ -49,6 +50,7 @@ const PostHead = ({
   books,
   relatedPosts,
   toc,
+  canEdit = false,
 }: Props) => {
   const lang = getPostLang(post?.meta);
   const strings = passedStrings ?? getPostStrings(lang);
@@ -117,7 +119,12 @@ const PostHead = ({
           </Breadcrumbs>
         </HStack>
 
-        <ActionButton post={post} posts={relatedPosts} toc={toc} />
+        <ActionButton
+          post={post}
+          posts={relatedPosts}
+          toc={toc}
+          canEdit={canEdit}
+        />
       </HStack>
 
       {/* Framed 16:9 Cover Art (placed above title header) */}

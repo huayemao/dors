@@ -6,6 +6,7 @@ import { getTags } from "@/lib/server/tags";
 import { CategoriesContextProvider } from "@/contexts/categories";
 import { TagsContextProvider } from "@/contexts/tags";
 import { getResourceItems } from "@/lib/server/resource";
+import { isServerAuthenticated } from "@/lib/server/auth/credentials";
 
 import type { ReactNode } from "react";
 
@@ -15,9 +16,12 @@ export default async function MainLayout({
   children: ReactNode;
   params: any;
 }) {
-  const categories = await getAllCategories({ includeHidden: true });
-  const tags = await getTags();
-  const resourceItems = await getResourceItems();
+  const [categories, tags, resourceItems, isAdmin] = await Promise.all([
+    getAllCategories({ includeHidden: true }),
+    getTags(),
+    getResourceItems(),
+    isServerAuthenticated(),
+  ]);
 
   return (
     <CategoriesContextProvider Categories={categories}>
@@ -26,7 +30,7 @@ export default async function MainLayout({
           height="auto"
           variant="section"
           contentPadding={0}
-          topNav={<Nav resourceItems={resourceItems} />}
+          topNav={<Nav resourceItems={resourceItems} isAuthenticated={isAdmin} />}
         >
           {children}
           <Footer />

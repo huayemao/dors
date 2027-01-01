@@ -32,6 +32,7 @@ import {
 } from "@/lib/isomorphic/postLocale";
 import parseMDX from "@/lib/mdx/parseMDX";
 import { getToolByIdOrSlug, getTools } from "@/lib/server/tools";
+import { isServerAuthenticated } from "@/lib/server/auth/credentials";
 import { getDateString } from "@/lib/utils";
 import { ToolHeaderActions } from "./ToolHeaderActions";
 
@@ -125,9 +126,10 @@ export default async function ToolDetailPage(props: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await props.params;
-  const [tool, allTools] = await Promise.all([
+  const [tool, allTools, isAdmin] = await Promise.all([
     getToolByIdOrSlug(id),
     getTools(),
+    isServerAuthenticated(),
   ]);
 
   if (!tool) {
@@ -190,6 +192,8 @@ export default async function ToolDetailPage(props: {
               <ToolHeaderActions
                 currentId={tool.id}
                 allTools={switcherItems}
+                canEdit={isAdmin}
+                editHref={`/admin/posts/${tool.id}`}
               />
             </HStack>
 

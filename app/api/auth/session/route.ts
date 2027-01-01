@@ -1,42 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getOrSeedAdminCredentials } from "@/lib/server/auth/credentials";
 import {
-  attachAuthCookie,
-  isBasicAuthenticated,
-  isSessionCookieAuthenticated,
-} from "@/lib/server/isAuthenticated";
+  clearSessionCookie,
+  verifyRequestSession,
+} from "@/lib/server/utils/auth";
 
 export async function GET(request: NextRequest): Promise<Response> {
-  const hasBasicAuth = isBasicAuthenticated(request);
-  const hasCookieAuth = isSessionCookieAuthenticated(request);
-  const authenticated = hasBasicAuth || hasCookieAuth;
-
-  const response = NextResponse.json(
-    { authenticated },
-    { headers: { "Cache-Control": "no-store" } }
-  );
-
-  if (hasBasicAuth && !hasCookieAuth) {
-    attachAuthCookie(request, response);
+  const session = await verifyRequestSession(request);
+  if (!session) {
+    return NextResponse.json(
+      { authenticated: false },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   }
 
-  return response;
-}
-
-export async function POST(request: NextRequest): Promise<Response> {
-  const hasBasicAuth = isBasicAuthenticated(request);
-  const hasCookieAuth = isSessionCookieAuthenticated(request);
-
-  if (!hasBasicAuth && !hasCookieAuth) {
-    return new NextResponse("Authentication required", {
-      status: 401,
-      headers: { "WWW-Authenticate": 'Basic realm="Dors"' },
-    });
+  const creds = await getOrSeedAdminCredentials();
+  if (session.version !== creds.version) {
+    const expiredRes = NextResponse.json(
+      { authenticated: false },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+    clearSessionCookie(request, expiredRes);
+    return expiredRes;
   }
 
-  const response = NextResponse.json(
-    { authenticated: true },
+  return NextResponse.json(
+    { authenticated: true, username: creds.username },
     { headers: { "Cache-Control": "no-store" } }
   );
-  attachAuthCookie(request, response);
-  return response;
 }

@@ -19,6 +19,7 @@ interface AsideProps {
   post: any;
   posts?: any[];
   toc?: Toc | null;
+  canEdit?: boolean;
   onNavigate?: () => void;
 }
 
@@ -99,7 +100,7 @@ function CopyMarkdownButton({
   );
 }
 
-export default function Aside({ post, posts, toc }: AsideProps) {
+export default function Aside({ post, posts, toc, canEdit = false }: AsideProps) {
   return (
     <VStack
       as="aside"
@@ -107,12 +108,18 @@ export default function Aside({ post, posts, toc }: AsideProps) {
       width={232}
       className="hidden lg:flex shrink-0 sticky top-[calc(var(--appshell-header-height,64px)+24px)] self-start print:hidden"
     >
-      <SimpleAside post={post} posts={posts} toc={toc} />
+      <SimpleAside post={post} posts={posts} toc={toc} canEdit={canEdit} />
     </VStack>
   );
 }
 
-export function SimpleAside({ post, posts, toc, onNavigate }: AsideProps) {
+export function SimpleAside({
+  post,
+  posts,
+  toc,
+  canEdit = false,
+  onNavigate,
+}: AsideProps) {
   const lang = getPostLang(post?.meta);
   const strings = getPostStrings(lang);
   const outlineItems = useMemo(() => flattenTocToOutline(toc), [toc]);
@@ -142,12 +149,12 @@ export function SimpleAside({ post, posts, toc, onNavigate }: AsideProps) {
         </>
       )}
 
-      <ActionTabs post={post} posts={posts} toc={toc} />
+      <ActionTabs post={post} posts={posts} toc={toc} canEdit={canEdit} />
     </VStack>
   );
 }
 
-export function ActionTabs({ post }: AsideProps) {
+export function ActionTabs({ post, canEdit = false }: AsideProps) {
   const [markdownOpen, setMarkdownOpen] = useState(false);
   const lang = getPostLang(post?.meta);
   const strings = getPostStrings(lang);
@@ -187,14 +194,16 @@ export function ActionTabs({ post }: AsideProps) {
           copiedLabel={strings.shareCopied}
           size="sm"
         />
-        <IconButton
-          size="sm"
-          variant="secondary"
-          label={strings.edit}
-          tooltip={strings.edit}
-          href={`/admin/posts/${post?.id}`}
-          icon={<PenLine className="size-4" />}
-        />
+        {canEdit && (
+          <IconButton
+            size="sm"
+            variant="secondary"
+            label={strings.edit}
+            tooltip={strings.edit}
+            href={`/admin/posts/${post?.id}`}
+            icon={<PenLine className="size-4" />}
+          />
+        )}
         <IconButton
           size="sm"
           variant="secondary"

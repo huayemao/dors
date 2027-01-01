@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSelectedLayoutSegments } from "next/navigation";
+import { useRouter, useSelectedLayoutSegments } from "next/navigation";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import {
   SideNav,
@@ -18,8 +18,10 @@ import {
   FileText,
   Folder,
   FolderOpen,
+  KeyRound,
   LayoutDashboard,
   LayoutGrid,
+  LogOut,
   Moon,
   PanelBottom,
   Plus,
@@ -80,12 +82,19 @@ export const AdminMenu = () => {
 };
 
 export const Nav = ({ children }: { children: React.ReactNode }) => {
+  const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const { mode, toggleMode } = useThemeMode();
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    router.replace("/login");
+    router.refresh();
+  };
 
   const isDark = mounted && mode === "dark";
   const themeLabel = isDark ? "切换到浅色模式" : "切换到深色模式";
@@ -125,14 +134,32 @@ export const Nav = ({ children }: { children: React.ReactNode }) => {
                 href="/"
                 icon={<Icon icon={ExternalLink} size="sm" />}
               />
-              <IconButton
-                label={themeLabel}
-                tooltip={themeLabel}
-                variant="ghost"
-                size="sm"
-                icon={<Icon icon={isDark ? Sun : Moon} />}
-                onClick={() => toggleMode()}
-              />
+              <HStack gap={1} vAlign="center">
+                <IconButton
+                  label="修改密码"
+                  tooltip="账号安全与密码修改"
+                  variant="ghost"
+                  size="sm"
+                  href="/admin/settings?tab=security"
+                  icon={<Icon icon={KeyRound} size="sm" />}
+                />
+                <IconButton
+                  label={themeLabel}
+                  tooltip={themeLabel}
+                  variant="ghost"
+                  size="sm"
+                  icon={<Icon icon={isDark ? Sun : Moon} />}
+                  onClick={() => toggleMode()}
+                />
+                <IconButton
+                  label="退出登录"
+                  tooltip="退出登录"
+                  variant="ghost"
+                  size="sm"
+                  icon={<Icon icon={LogOut} size="sm" />}
+                  onClick={handleLogout}
+                />
+              </HStack>
             </HStack>
           }
         >

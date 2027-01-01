@@ -12,6 +12,7 @@ import Post from "@/components/Post";
 import { PostLangSync } from "@/components/Post/PostLangSync";
 import { DatabaseView } from "@/components/Database/DatabaseView";
 import { getPostLang } from "@/lib/isomorphic/postLocale";
+import { isServerAuthenticated } from "@/lib/server/auth/credentials";
 
 const isNoteCollection = (str: any) => {
   try {
@@ -36,6 +37,8 @@ export async function renderPost(post: Awaited<ReturnType<typeof getPost>>) {
     return redirect("/notes/" + post.id);
   }
 
+  const isAdmin = await isServerAuthenticated();
+
   if (post.type === "database") {
     const lang = getPostLang(post.meta);
     const category = post.posts_category_links?.[0]?.categories || null;
@@ -56,6 +59,7 @@ export async function renderPost(post: Awaited<ReturnType<typeof getPost>>) {
                   .filter((t): t is NonNullable<typeof t> => Boolean(t))
                   .map((t) => ({ id: t.id, name: t.name }))}
                 initialContent={post.content || ""}
+                canEdit={isAdmin}
               />
             </VStack>
           </Center>
@@ -91,7 +95,7 @@ export async function renderPost(post: Awaited<ReturnType<typeof getPost>>) {
 
   return (
     <>
-      <Post data={post} relatedPosts={posts} books={books} />
+      <Post data={post} relatedPosts={posts} books={books} canEdit={isAdmin} />
       <Footer />
     </>
   );

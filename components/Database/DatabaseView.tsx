@@ -82,8 +82,10 @@ interface DatabaseViewProps {
   initialContent: string;
   /** When provided, changes propagate to an outer form (e.g. PostEditor) instead of saving directly */
   onContentChange?: (nextMarkdown: string) => void;
-  /** Allows inline editing, adding records, modifying schema, and persisting via /api/updatePost */
+  /** Starts in inline edit mode (e.g. inside PostEditor) */
   editable?: boolean;
+  /** Whether the current viewer is authenticated to see and toggle the edit button */
+  canEdit?: boolean;
 }
 
 function isExternalUrl(url: string): boolean {
@@ -123,6 +125,7 @@ export function DatabaseView({
   initialContent,
   onContentChange,
   editable = false,
+  canEdit = editable,
 }: DatabaseViewProps) {
   const [doc, setDoc] = useState<DatabaseDocument>(() =>
     parseMarkdownDatabase(initialContent)
@@ -819,7 +822,7 @@ export function DatabaseView({
                   onClick={handleShareView}
                 />
               )}
-              {postId && !onContentChange && (
+              {canEdit && postId && !onContentChange && (
                 <>
                   <Button
                     size="sm"

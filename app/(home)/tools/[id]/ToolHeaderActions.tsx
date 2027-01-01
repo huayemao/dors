@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, LayoutGrid, Share2, Wrench, X } from "lucide-react";
+import { Check, LayoutGrid, PenLine, Share2, Wrench, X } from "lucide-react";
 import { HStack } from "@astryxdesign/core/HStack";
 import { VStack } from "@astryxdesign/core/VStack";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -25,9 +25,13 @@ export interface ToolSwitcherItem {
 export function ToolHeaderActions({
   currentId,
   allTools,
+  canEdit = false,
+  editHref,
 }: {
   currentId: number;
   allTools: ToolSwitcherItem[];
+  canEdit?: boolean;
+  editHref?: string;
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -78,6 +82,16 @@ export function ToolHeaderActions({
           icon={<LayoutGrid className="size-3.5" />}
           onClick={() => setDrawerOpen(true)}
         />
+
+        {canEdit && editHref && (
+          <Button
+            size="sm"
+            variant="secondary"
+            label="编辑"
+            href={editHref}
+            icon={<PenLine className="size-3.5" />}
+          />
+        )}
 
         <Button
           size="sm"

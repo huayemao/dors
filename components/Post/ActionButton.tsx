@@ -16,9 +16,10 @@ interface Props {
   post: any;
   posts?: any[];
   toc?: Toc | null;
+  canEdit?: boolean;
 }
 
-export function ActionButton({ post, posts, toc }: Props) {
+export function ActionButton({ post, posts, toc, canEdit = false }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const lang = getPostLang(post?.meta);
   const strings = getPostStrings(lang);
@@ -52,6 +53,7 @@ export function ActionButton({ post, posts, toc }: Props) {
             post={post}
             posts={posts}
             toc={toc}
+            canEdit={canEdit}
             onNavigate={() => setIsOpen(false)}
           />
           {posts && posts.length > 0 && (

@@ -13,7 +13,7 @@ import { IconButton } from "@astryxdesign/core/IconButton";
 import { Icon } from "@astryxdesign/core/Icon";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { useThemeMode } from "@/components/AstryxProvider";
-import { Moon, Sun } from "lucide-react";
+import { LayoutDashboard, Moon, Sun } from "lucide-react";
 import { DorsBrandMark } from "./Logo";
 import { SearchPanel } from "./SearchPanel";
 
@@ -52,6 +52,7 @@ export const Nav = ({
   resourceItems = [],
   simple = false,
   className,
+  isAuthenticated = false,
 }: {
   resourceItems?: {
     title: string;
@@ -60,6 +61,7 @@ export const Nav = ({
   }[];
   className?: string;
   simple?: boolean;
+  isAuthenticated?: boolean;
 }) => {
   const pathname = usePathname();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -115,6 +117,16 @@ export const Nav = ({
               icon={<Icon icon="search" />}
               onClick={() => setIsSearchOpen(true)}
             />
+            {isAuthenticated && (
+              <IconButton
+                label="管理后台"
+                tooltip="进入管理后台"
+                variant="ghost"
+                size="sm"
+                href="/admin"
+                icon={<Icon icon={LayoutDashboard} />}
+              />
+            )}
             <IconButton
               label={themeLabel}
               tooltip={themeLabel}
@@ -129,6 +141,7 @@ export const Nav = ({
       <SearchPanel
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
+        initialAuthenticated={isAuthenticated}
       />
     </>
   );

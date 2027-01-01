@@ -9,11 +9,14 @@ import { HiddenCatsForm } from "./HiddenCatsForm";
 import { NavItemsConfig } from "./ResourceForm";
 import { RevalidateButton } from "./RevalidateButton";
 import { FooterForm } from "./FooterForm";
+import { SecurityForm } from "./SecurityForm";
 import { SettingsTabs } from "./SettingsTabs";
+import { getOrSeedAdminCredentials } from "@/lib/server/auth/credentials";
 
 export const dynamic = "force-dynamic";
 
 const TABS = [
+  { label: "账号安全", value: "security" },
   { label: "缓存", value: "cache" },
   { label: "文章分类", value: "categories" },
   { label: "应用台", value: "navigation" },
@@ -25,10 +28,15 @@ export default async function AdminSettingsPage(props: {
   searchParams?: Promise<{ tab?: string }>;
 }) {
   const searchParams = (await props.searchParams) || {};
-  const cats = await getAllCategories({ includeHidden: true });
-  const settings = await prisma.settings.findMany({});
+  const [cats, settings, creds] = await Promise.all([
+    getAllCategories({ includeHidden: true }),
+    prisma.settings.findMany({
+      where: { key: { not: "admin_auth_credentials" } },
+    }),
+    getOrSeedAdminCredentials(),
+  ]);
 
-  const activeTab = searchParams.tab || "cache";
+  const activeTab = searchParams.tab || "security";
 
   return (
     <VStack gap={5} width="100%" maxWidth={1200}>
@@ -40,6 +48,15 @@ export default async function AdminSettingsPage(props: {
       </VStack>
 
       <SettingsTabs tabs={TABS} activeTab={activeTab} />
+
+      {activeTab === "security" && (
+        <Card padding={6} maxWidth={560}>
+          <VStack gap={3} hAlign="start" width="100%">
+            <Heading level={3}>修改管理员账号与密码</Heading>
+            <SecurityForm initialUsername={creds.username} />
+          </VStack>
+        </Card>
+      )}
 
       {activeTab === "cache" && (
         <Card padding={6} maxWidth={560}>

@@ -7,6 +7,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import Prose from "@/components/Base/Prose";
 import { PostLangSync } from "@/components/Post/PostLangSync";
 import { DatabaseView } from "@/components/Database/DatabaseView";
+import { isServerAuthenticated } from "@/lib/server/auth/credentials";
 import { SITE_META } from "@/constants";
 import parseMDX from "@/lib/mdx/parseMDX";
 import { getPostBySlug, getPostIds } from "@/lib/server/posts";
@@ -116,6 +117,7 @@ export default async function page(props: {
   const lang = getPostLang(post.meta);
 
   if (post.type === "database") {
+    const isAdmin = await isServerAuthenticated();
     const category = post.posts_category_links?.[0]?.categories || null;
     return (
       <>
@@ -134,6 +136,7 @@ export default async function page(props: {
                   .filter((t): t is NonNullable<typeof t> => Boolean(t))
                   .map((t) => ({ id: t.id, name: t.name }))}
                 initialContent={post.content || ""}
+                canEdit={isAdmin}
               />
             </VStack>
           </Center>
