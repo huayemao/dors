@@ -1,8 +1,17 @@
 "use client";
 
-import { CopyToClipboard } from "@/components/copy-to-clipboard";
-import { Download, RotateCcw } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeftRight, Check, Copy, Download, RotateCcw } from "lucide-react";
+import { Card } from "@astryxdesign/core/Card";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Text } from "@astryxdesign/core/Text";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Divider } from "@astryxdesign/core/Divider";
 
 type PresetName =
   | "image-md"
@@ -70,9 +79,13 @@ const PRESETS: Record<PresetName, (input: string) => string> = {
   "url-encode": (input) => encodeURIComponent(input),
   "url-decode": (input) => decodeURIComponent(input),
   "base64-encode": (input) =>
-    typeof window !== "undefined" ? btoa(unescape(encodeURIComponent(input))) : "",
+    typeof window !== "undefined"
+      ? btoa(unescape(encodeURIComponent(input)))
+      : "",
   "base64-decode": (input) =>
-    typeof window !== "undefined" ? decodeURIComponent(escape(atob(input))) : "",
+    typeof window !== "undefined"
+      ? decodeURIComponent(escape(atob(input)))
+      : "",
 };
 
 type Props = {
@@ -110,21 +123,31 @@ function getInitialControlValues(controls?: ToolControl[]) {
 export function TextTool({
   title,
   inputLabel = "输入",
-  outputLabel = "输出",
-  placeholder = "在此粘贴内容...",
+  outputLabel = "输出结果",
+  placeholder = "在此粘贴或输入内容…",
   defaultValue = "",
-  rows = 6,
+  rows = 10,
   preset,
   transform,
   downloadFilename,
   controls,
 }: Props) {
   const [input, setInput] = useState(defaultValue);
-  const [values, setValues] = useState<Record<string, string | number | boolean>>(() =>
-    getInitialControlValues(controls)
-  );
+  const [copied, setCopied] = useState(false);
+  const [values, setValues] = useState<
+    Record<string, string | number | boolean>
+  >(() => getInitialControlValues(controls));
 
-  const setControlValue = (name: string, value: string | number | boolean) => {
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const setControlValue = (
+    name: string,
+    value: string | number | boolean
+  ) => {
     setValues((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -136,7 +159,11 @@ export function TextTool({
       }
       if (transform) {
         // eslint-disable-next-line no-new-func
-        const fn = new Function("input", "values", `return (${transform})(input, values);`);
+        const fn = new Function(
+          "input",
+          "values",
+          `return (${transform})(input, values);`
+        );
         return { output: String(fn(input, values) ?? ""), error: "" };
       }
       return { output: input, error: "" };
@@ -147,6 +174,16 @@ export function TextTool({
       };
     }
   }, [input, preset, transform, values]);
+
+  const handleCopy = async () => {
+    if (!output) return;
+    try {
+      await navigator.clipboard?.writeText(output);
+      setCopied(true);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
 
   const handleDownload = () => {
     if (!output) return;
@@ -163,144 +200,230 @@ export function TextTool({
   const outLineCount = output ? output.split(/\r?\n/).length : 0;
 
   return (
-    <div className="not-prose my-6 rounded-xl border border-muted-200 dark:border-muted-700 bg-white dark:bg-muted-900 p-5 shadow-sm space-y-4">
-      {title && (
-        <h3 className="text-base font-semibold text-muted-800 dark:text-white">
-          {title}
-        </h3>
-      )}
+    <Card
+      padding={0}
+      className="not-prose my-6 w-full overflow-hidden border border-[var(--color-border)] bg-[var(--color-background-surface)] shadow-sm"
+    >
+      <VStack gap={0} width="100%">
+        {/* Optional Workbench Header & Controls */}
+        {(title || (controls && controls.length > 0)) && (
+          <>
+            <VStack
+              gap={3}
+              padding={4}
+              width="100%"
+              className="bg-[var(--color-background-surface)]"
+            >
+              {title && (
+                <Text type="body" weight="semibold">
+                  {title}
+                </Text>
+              )}
 
-      {controls && controls.length > 0 && (
-        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-muted-200 dark:border-muted-700 bg-muted-50 dark:bg-muted-800/60 px-4 py-3">
-          {controls.map((control) => {
-            const val = values[control.name];
-            if (control.type === "select") {
-              return (
-                <label key={control.name} className="inline-flex items-center gap-2 text-sm text-muted-700 dark:text-muted-300">
-                  <span className="font-medium whitespace-nowrap">{control.label}</span>
-                  <select
-                    value={String(val ?? "")}
-                    onChange={(e) => setControlValue(control.name, e.target.value)}
-                    className="rounded-md border border-muted-300 dark:border-muted-600 bg-white dark:bg-muted-800 px-2.5 py-1 text-sm text-muted-800 dark:text-muted-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
-                  >
-                    {(control.options || []).map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              );
-            }
-            if (control.type === "number") {
-              return (
-                <label key={control.name} className="inline-flex items-center gap-2 text-sm text-muted-700 dark:text-muted-300">
-                  <span className="font-medium whitespace-nowrap">{control.label}</span>
-                  <input
-                    type="number"
-                    value={Number(val ?? 0)}
-                    min={control.min}
-                    max={control.max}
-                    step={control.step}
-                    onChange={(e) => setControlValue(control.name, Number(e.target.value))}
-                    className="w-20 rounded-md border border-muted-300 dark:border-muted-600 bg-white dark:bg-muted-800 px-2.5 py-1 text-sm text-muted-800 dark:text-muted-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
-                  />
-                </label>
-              );
-            }
-            if (control.type === "checkbox") {
-              return (
-                <label key={control.name} className="inline-flex items-center gap-2 text-sm text-muted-700 dark:text-muted-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(val)}
-                    onChange={(e) => setControlValue(control.name, e.target.checked)}
-                    className="rounded border-muted-300 text-primary-500 focus:ring-primary-500"
-                  />
-                  <span>{control.label}</span>
-                </label>
-              );
-            }
-            return (
-              <label key={control.name} className="inline-flex items-center gap-2 text-sm text-muted-700 dark:text-muted-300">
-                <span className="font-medium whitespace-nowrap">{control.label}</span>
-                <input
-                  type="text"
-                  value={String(val ?? "")}
-                  placeholder={control.placeholder}
-                  onChange={(e) => setControlValue(control.name, e.target.value)}
-                  className="rounded-md border border-muted-300 dark:border-muted-600 bg-white dark:bg-muted-800 px-2.5 py-1 text-sm text-muted-800 dark:text-muted-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
-                />
-              </label>
-            );
-          })}
-        </div>
-      )}
-
-      <div>
-        <div className="flex items-center justify-between mb-1.5">
-          <label className="text-sm font-medium text-muted-700 dark:text-muted-300">
-            {inputLabel}
-          </label>
-          <div className="flex items-center gap-3 text-xs text-muted-400">
-            <span>{lineCount} 行 · {input.length} 字符</span>
-            {input && (
-              <button
-                type="button"
-                onClick={() => setInput("")}
-                className="inline-flex items-center gap-1 hover:text-primary-500 transition-colors cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                清空
-              </button>
-            )}
-          </div>
-        </div>
-        <textarea
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          rows={rows}
-          placeholder={placeholder}
-          className="w-full rounded-lg border border-muted-300 dark:border-muted-700 bg-muted-50 dark:bg-muted-800 p-3 text-sm font-mono text-muted-800 dark:text-muted-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
-        />
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between mb-1.5">
-          <label className="text-sm font-medium text-muted-700 dark:text-muted-300">
-            {outputLabel}
-          </label>
-          <div className="flex items-center gap-3 text-xs text-muted-400">
-            <span>{outLineCount} 行 · {output.length} 字符</span>
-            {downloadFilename && output && (
-              <button
-                type="button"
-                onClick={handleDownload}
-                className="inline-flex items-center gap-1 hover:text-primary-500 transition-colors cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5" />
-                下载
-              </button>
-            )}
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-muted-300 dark:border-muted-600 bg-white dark:bg-muted-800 text-muted-700 dark:text-muted-200 hover:border-primary-500 transition-colors cursor-pointer">
-              <CopyToClipboard
-                getValue={() => output}
-                className="h-3.5 w-3.5 cursor-pointer"
-              />
-              <span>复制</span>
-            </span>
-          </div>
-        </div>
-        {error ? (
-          <div className="rounded-lg border border-danger-300 bg-danger-50 dark:bg-danger-900/20 p-3 text-sm text-danger-600 dark:text-danger-400">
-            {error}
-          </div>
-        ) : (
-          <output className="block w-full min-h-[120px] rounded-lg border border-muted-300 dark:border-muted-700 bg-muted-50 dark:bg-muted-800 p-3 text-sm font-mono whitespace-pre-wrap break-all text-muted-800 dark:text-muted-100">
-            {output}
-          </output>
+              {controls && controls.length > 0 && (
+                <HStack gap={4} vAlign="end" wrap="wrap" width="100%">
+                  {controls.map((control) => {
+                    const val = values[control.name];
+                    if (control.type === "select") {
+                      return (
+                        <Selector
+                          key={control.name}
+                          label={control.label}
+                          size="sm"
+                          width={168}
+                          value={String(val ?? "")}
+                          onChange={(next) => {
+                            if (next !== null) {
+                              setControlValue(control.name, next);
+                            }
+                          }}
+                          options={(control.options || []).map((opt) => ({
+                            value: opt.value,
+                            label: opt.label,
+                          }))}
+                        />
+                      );
+                    }
+                    if (control.type === "number") {
+                      return (
+                        <TextInput
+                          key={control.name}
+                          label={control.label}
+                          size="sm"
+                          width={112}
+                          inputMode="decimal"
+                          value={String(val ?? 0)}
+                          onChange={(next) =>
+                            setControlValue(control.name, Number(next) || 0)
+                          }
+                        />
+                      );
+                    }
+                    if (control.type === "checkbox") {
+                      return (
+                        <Switch
+                          key={control.name}
+                          size="sm"
+                          label={control.label}
+                          value={Boolean(val)}
+                          onChange={(checked) =>
+                            setControlValue(control.name, checked)
+                          }
+                        />
+                      );
+                    }
+                    return (
+                      <TextInput
+                        key={control.name}
+                        label={control.label}
+                        size="sm"
+                        width={180}
+                        placeholder={control.placeholder}
+                        value={String(val ?? "")}
+                        onChange={(next) =>
+                          setControlValue(control.name, next)
+                        }
+                      />
+                    );
+                  })}
+                </HStack>
+              )}
+            </VStack>
+            <Divider />
+          </>
         )}
-      </div>
-    </div>
+
+        {/* Dual-Pane Product Workbench (Side-by-side on desktop, stacked on mobile) */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[var(--color-border)] w-full">
+          {/* Left Pane: Input */}
+          <VStack gap={0} width="100%" className="min-w-0">
+            <HStack
+              justify="between"
+              vAlign="center"
+              gap={2}
+              paddingInline={4}
+              paddingBlock={2}
+              width="100%"
+              className="border-b border-[var(--color-border)] bg-[var(--color-background-surface)]"
+            >
+              <Text type="label" weight="semibold">
+                {inputLabel}
+              </Text>
+              <HStack gap={2} vAlign="center">
+                <Text
+                  type="supporting"
+                  color="secondary"
+                  hasTabularNumbers
+                >
+                  {lineCount} 行 · {input.length} 字
+                </Text>
+                {input && (
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    label="清空输入"
+                    tooltip="清空"
+                    icon={<RotateCcw className="size-3.5" />}
+                    onClick={() => setInput("")}
+                  />
+                )}
+              </HStack>
+            </HStack>
+
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              rows={rows}
+              placeholder={placeholder}
+              className="w-full flex-1 min-h-[240px] resize-y border-0 bg-transparent p-4 font-mono text-sm leading-relaxed text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)]/60 focus:outline-none focus:ring-0"
+            />
+          </VStack>
+
+          {/* Right Pane: Output */}
+          <VStack
+            gap={0}
+            width="100%"
+            className="min-w-0 bg-[var(--color-background-muted)]/40"
+          >
+            <HStack
+              justify="between"
+              vAlign="center"
+              gap={2}
+              paddingInline={4}
+              paddingBlock={2}
+              width="100%"
+              className="border-b border-[var(--color-border)] bg-[var(--color-background-surface)]"
+            >
+              <Text type="label" weight="semibold">
+                {outputLabel}
+              </Text>
+              <HStack gap={1.5} vAlign="center">
+                <Text
+                  type="supporting"
+                  color="secondary"
+                  hasTabularNumbers
+                >
+                  {outLineCount} 行 · {output.length} 字
+                </Text>
+                {output && (
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    label="将输出填入输入"
+                    tooltip="将输出作为新输入"
+                    icon={<ArrowLeftRight className="size-3.5" />}
+                    onClick={() => setInput(output)}
+                  />
+                )}
+                {downloadFilename && output && (
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    label="下载结果"
+                    tooltip="下载文件"
+                    icon={<Download className="size-3.5" />}
+                    onClick={handleDownload}
+                  />
+                )}
+                <Button
+                  size="sm"
+                  variant={copied ? "primary" : "secondary"}
+                  label={copied ? "已复制" : "复制"}
+                  isDisabled={!output}
+                  icon={
+                    copied ? (
+                      <Check className="size-3.5" />
+                    ) : (
+                      <Copy className="size-3.5" />
+                    )
+                  }
+                  onClick={handleCopy}
+                />
+              </HStack>
+            </HStack>
+
+            {error ? (
+              <VStack padding={4} width="100%">
+                <Card variant="muted" padding={3} className="w-full border border-rose-500/40">
+                  <Text type="supporting" className="text-[var(--color-text-error)]">
+                    {error}
+                  </Text>
+                </Card>
+              </VStack>
+            ) : (
+              <output className="block w-full flex-1 min-h-[240px] p-4 font-mono text-sm leading-relaxed whitespace-pre-wrap break-all text-[var(--color-text-primary)]">
+                {output ? (
+                  output
+                ) : (
+                  <Text type="supporting" color="disabled">
+                    转换结果将实时显示在这里…
+                  </Text>
+                )}
+              </output>
+            )}
+          </VStack>
+        </div>
+      </VStack>
+    </Card>
   );
 }

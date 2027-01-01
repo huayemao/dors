@@ -1,58 +1,86 @@
-import { getTools, groupToolsByCategory } from "@/lib/server/tools";
 import { Metadata } from "next";
-import Link from "next/link";
+import { Section } from "@astryxdesign/core/Section";
+import { Center } from "@astryxdesign/core/Center";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Token } from "@astryxdesign/core/Token";
+
+import { getTools } from "@/lib/server/tools";
+import { getDateString } from "@/lib/utils";
+import {
+  ToolsDirectoryClient,
+  type ToolDirectoryItem,
+} from "./ToolsDirectoryClient";
 
 export const metadata: Metadata = {
   title: "小工具",
-  description: "在线实用小工具集合，按分类浏览与使用。",
+  description: "浏览器本地运行的实用在线小工具集合，零安装、免登录、打开即用。",
 };
 
 export default async function ToolsIndexPage() {
   const tools = await getTools();
-  const grouped = groupToolsByCategory(tools);
+
+  const items: ToolDirectoryItem[] = tools.map((tool) => ({
+    id: tool.id,
+    title: tool.title || `Tool #${tool.id}`,
+    slug: tool.slug || null,
+    excerpt: tool.excerpt || "",
+    category: tool.posts_category_links?.[0]?.categories?.name || "常用工具",
+    tags: (tool.tags_posts_links || [])
+      .map((l) => l.tags?.name || "")
+      .filter(Boolean),
+    updatedLabel: tool.updated_at ? getDateString(tool.updated_at) : "",
+  }));
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-muted-800 dark:text-white">
-          小工具
-        </h1>
-        <p className="mt-1 text-sm text-muted-500 dark:text-muted-400">
-          常用在线小工具，按分类整理，打开即用。
-        </p>
-      </div>
+    <VStack gap={0} width="100%">
+      {/* Product Suite Hero Band */}
+      <Section
+        variant="transparent"
+        dividers={["bottom"]}
+        paddingBlock={10}
+        paddingInline={6}
+      >
+        <Center axis="horizontal">
+          <VStack gap={4} hAlign="center" maxWidth={680} width="100%">
+            <Badge variant="neutral" label="在线工具箱" />
+            <Heading
+              level={1}
+              type="display-2"
+              justify="center"
+              textWrap="balance"
+            >
+              轻量、即开即用的小工具
+            </Heading>
+            <Text
+              type="large"
+              color="secondary"
+              justify="center"
+              textWrap="pretty"
+              as="p"
+            >
+              围绕日常写作、文本处理与开发效率打造的单页小工具，全部在浏览器本地运行，打开即用。
+            </Text>
+            <HStack gap={2} wrap="wrap" justify="center">
+              <Token size="sm" label="浏览器本地处理" />
+              <Token size="sm" label="免登录" />
+              <Token size="sm" label="零广告" />
+            </HStack>
+          </VStack>
+        </Center>
+      </Section>
 
-      {grouped.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-muted-300 dark:border-muted-700 p-10 text-center text-sm text-muted-400">
-          还没有发布小工具，前往后台「小工具管理」创建第一个吧。
-        </div>
-      ) : (
-        grouped.map(([category, items]) => (
-          <section key={category} className="space-y-3">
-            <h2 className="text-lg font-semibold text-muted-800 dark:text-white">
-              {category}
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {items.map((tool) => (
-                <Link
-                  key={tool.id}
-                  href={`/tools/${tool.slug || tool.id}`}
-                  className="group block rounded-xl border border-muted-200 dark:border-muted-700 bg-white dark:bg-muted-900 p-5 shadow-sm hover:border-primary-500 hover:shadow transition-all"
-                >
-                  <div className="font-semibold text-muted-800 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
-                    {tool.title || `Tool #${tool.id}`}
-                  </div>
-                  {tool.excerpt && (
-                    <p className="mt-1.5 text-sm text-muted-500 dark:text-muted-400 line-clamp-2">
-                      {tool.excerpt}
-                    </p>
-                  )}
-                </Link>
-              ))}
-            </div>
-          </section>
-        ))
-      )}
-    </div>
+      {/* Searchable Tool Directory Band */}
+      <Section variant="transparent" paddingBlock={10} paddingInline={6}>
+        <Center axis="horizontal">
+          <VStack width="100%" maxWidth={1200} className="min-w-0">
+            <ToolsDirectoryClient tools={items} />
+          </VStack>
+        </Center>
+      </Section>
+    </VStack>
   );
 }

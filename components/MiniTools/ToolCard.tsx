@@ -1,8 +1,14 @@
 "use client";
 
-import { ExternalLink, Wrench } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ChevronDown, ChevronUp, ExternalLink, Wrench } from "lucide-react";
+import { Card } from "@astryxdesign/core/Card";
+import { HStack } from "@astryxdesign/core/HStack";
+import { VStack } from "@astryxdesign/core/VStack";
+import { Text } from "@astryxdesign/core/Text";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Divider } from "@astryxdesign/core/Divider";
 
 type ToolInfo = {
   id: number;
@@ -27,7 +33,7 @@ export function ToolCard({
   title: propTitle,
   description: propDesc,
   embed = false,
-  height = 420,
+  height = 460,
 }: Props) {
   const [tool, setTool] = useState<ToolInfo | null>(null);
   const [open, setOpen] = useState(embed);
@@ -54,64 +60,88 @@ export function ToolCard({
   }, [id, slug, key]);
 
   const href = key ? `/tools/${key}` : "/tools";
-  const displayTitle = propTitle || tool?.title || (key ? `小工具 #${key}` : "在线小工具");
+  const displayTitle =
+    propTitle || tool?.title || (key ? `小工具 #${key}` : "在线小工具");
   const displayDesc = propDesc || tool?.excerpt || "";
   const category = tool?.posts_category_links?.[0]?.categories?.name;
 
   return (
-    <div className="not-prose my-6 rounded-xl border border-muted-200 dark:border-muted-700 bg-white dark:bg-muted-900 shadow-sm overflow-hidden">
-      <div className="flex items-start justify-between gap-4 p-4">
-        <div className="flex items-start gap-3 min-w-0">
-          <div className="mt-0.5 p-2 rounded-lg bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 shrink-0">
-            <Wrench className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-semibold text-sm text-muted-800 dark:text-white truncate">
-                {displayTitle}
-              </span>
-              {category && (
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-muted-100 dark:bg-muted-800 text-muted-500 dark:text-muted-400">
-                  {category}
-                </span>
-              )}
-            </div>
-            {displayDesc && (
-              <p className="mt-1 text-xs text-muted-500 dark:text-muted-400 line-clamp-2">
-                {displayDesc}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {key && (
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              className="px-2.5 py-1 text-xs font-medium rounded-md border border-muted-300 dark:border-muted-600 text-muted-700 dark:text-muted-200 hover:border-primary-500 hover:text-primary-500 transition-colors cursor-pointer"
+    <Card padding={0} className="not-prose my-6 w-full overflow-hidden shadow-sm">
+      <VStack gap={0} width="100%">
+        <HStack
+          justify="between"
+          vAlign="center"
+          wrap="wrap"
+          gap={4}
+          padding={4}
+          width="100%"
+        >
+          <HStack gap={3} vAlign="start" className="min-w-0 flex-1">
+            <Card
+              variant="muted"
+              padding={2}
+              className="shrink-0 flex items-center justify-center"
             >
-              {open ? "收起" : "展开使用"}
-            </button>
-          )}
-          <Link
-            href={href}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md bg-primary-500 text-white hover:bg-primary-600 transition-colors"
-          >
-            打开
-            <ExternalLink className="h-3 w-3" />
-          </Link>
-        </div>
-      </div>
-      {open && key && (
-        <div className="border-t border-muted-200 dark:border-muted-700 bg-muted-50 dark:bg-muted-950">
-          <iframe
-            title={displayTitle}
-            src={href}
-            className="w-full border-0"
-            style={{ height }}
-          />
-        </div>
-      )}
-    </div>
+              <Wrench className="size-4 text-[var(--color-text-primary)]" />
+            </Card>
+            <VStack gap={1} className="min-w-0 flex-1">
+              <HStack gap={2} vAlign="center" wrap="wrap">
+                <Text type="body" weight="semibold" maxLines={1}>
+                  {displayTitle}
+                </Text>
+                {category && <Badge variant="neutral" label={category} />}
+              </HStack>
+              {displayDesc && (
+                <Text
+                  type="supporting"
+                  color="secondary"
+                  display="block"
+                  maxLines={2}
+                >
+                  {displayDesc}
+                </Text>
+              )}
+            </VStack>
+          </HStack>
+
+          <HStack gap={2} vAlign="center" className="shrink-0">
+            {key && (
+              <Button
+                size="sm"
+                variant="secondary"
+                label={open ? "收起预览" : "展开使用"}
+                icon={
+                  open ? (
+                    <ChevronUp className="size-3.5" />
+                  ) : (
+                    <ChevronDown className="size-3.5" />
+                  )
+                }
+                onClick={() => setOpen((v) => !v)}
+              />
+            )}
+            <Button
+              size="sm"
+              variant="primary"
+              label="打开工具"
+              href={href}
+              endContent={<ExternalLink className="size-3.5" />}
+            />
+          </HStack>
+        </HStack>
+
+        {open && key && (
+          <>
+            <Divider />
+            <iframe
+              title={displayTitle}
+              src={href}
+              className="w-full border-0 bg-[var(--color-background-surface)] block"
+              style={{ height }}
+            />
+          </>
+        )}
+      </VStack>
+    </Card>
   );
 }

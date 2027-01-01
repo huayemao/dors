@@ -1,7 +1,8 @@
 "use client";
 
-import { CopyToClipboard } from "@/components/copy-to-clipboard";
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Check, Copy } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
 
 type Props = {
   targetId?: string;
@@ -10,7 +11,15 @@ type Props = {
   className?: string;
 };
 
-export function CopyButton({ targetId, text, label, className }: Props) {
+export function CopyButton({ targetId, text, label = "复制", className }: Props) {
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
   const getValue = useCallback(() => {
     if (typeof text === "string") return text;
     if (targetId && typeof document !== "undefined") {
@@ -27,12 +36,26 @@ export function CopyButton({ targetId, text, label, className }: Props) {
     return "";
   }, [targetId, text]);
 
+  const handleCopy = async () => {
+    const val = getValue();
+    if (!val) return;
+    try {
+      await navigator.clipboard?.writeText(val);
+      setCopied(true);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
+
   return (
-    <span
-      className={`not-prose inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md border border-muted-300 dark:border-muted-600 bg-white dark:bg-muted-800 text-muted-700 dark:text-muted-200 hover:border-primary-500 transition-colors cursor-pointer ${className || ""}`}
-    >
-      <CopyToClipboard getValue={getValue} className="h-3.5 w-3.5 cursor-pointer" />
-      {label && <span>{label}</span>}
+    <span className={`not-prose inline-flex ${className || ""}`}>
+      <Button
+        size="sm"
+        variant="secondary"
+        label={copied ? "已复制" : label}
+        icon={copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+        onClick={handleCopy}
+      />
     </span>
   );
 }
