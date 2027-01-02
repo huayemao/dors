@@ -177,6 +177,7 @@ function ContainerCarousel({
   const goNext = () => setActiveIndex((prev) => (prev + 1) % posts.length);
 
   const effectiveOverlay: EvergreenOverlayStyle = card.overlayStyle || "none";
+  const containerHeading = card.eyebrow || card.title;
 
   // Default: clean overlay-free layout (unobstructed cover + crisp opaque bottom info bar)
   if (effectiveOverlay === "none") {
@@ -223,18 +224,35 @@ function ContainerCarousel({
               className="block min-w-0 flex-1 no-underline"
             >
               <VStack gap={0.5} width="100%">
-                <Text
-                  type="supporting"
-                  color="secondary"
-                  maxLines={1}
-                  className="truncate"
-                >
-                  {current.dateLabel
-                    ? `${card.eyebrow || card.title} · ${current.dateLabel}`
-                    : card.eyebrow || card.title}
-                </Text>
+                {(containerHeading || current.dateLabel) && (
+                  <HStack gap={1.5} vAlign="center" className="min-w-0">
+                    {containerHeading ? (
+                      <Text
+                        as="h2"
+                        type="supporting"
+                        color="secondary"
+                        maxLines={1}
+                        className="m-0 truncate"
+                      >
+                        {containerHeading}
+                      </Text>
+                    ) : null}
+                    {current.dateLabel ? (
+                      <Text
+                        type="supporting"
+                        color="secondary"
+                        maxLines={1}
+                        className="shrink-0 truncate"
+                      >
+                        {containerHeading
+                          ? `· ${current.dateLabel}`
+                          : current.dateLabel}
+                      </Text>
+                    ) : null}
+                  </HStack>
+                )}
                 <Heading
-                  level={2}
+                  level={containerHeading ? 3 : 2}
                   maxLines={1}
                   className={`truncate ${featured ? "text-lg" : "text-base"}`}
                 >
@@ -295,6 +313,32 @@ function ContainerCarousel({
             : "aspect-[16/9] md:aspect-auto"
         }`}
       >
+        {/* Container h2 heading pill on top-left (placed before overlay h3 in DOM order) */}
+        {card.title ? (
+          <div className="absolute top-3 left-3 z-10 flex items-center gap-2 rounded-full bg-black/50 px-3 py-1 backdrop-blur-md border border-white/15">
+            <h2 className="m-0 text-xs font-semibold tracking-wide text-white leading-tight">
+              {card.title}
+            </h2>
+            {canNavigate && (
+              <div className="flex items-center gap-1 pl-1 border-l border-white/20">
+                {posts.map((p, idx) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-label={`切换到第 ${idx + 1} 篇`}
+                    onClick={() => setActiveIndex(idx)}
+                    className={`h-1.5 rounded-full transition-all ${
+                      idx === activeIndex
+                        ? "w-4 bg-white"
+                        : "w-1.5 bg-white/50 hover:bg-white/85"
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        ) : null}
+
         <SmartLink
           href={current.href}
           className="block absolute inset-0 w-full h-full no-underline"
@@ -321,32 +365,6 @@ function ContainerCarousel({
             headingTag={card.title ? "h3" : "h2"}
           />
         </SmartLink>
-
-        {/* Container h2 heading pill on top-left */}
-        {card.title ? (
-          <div className="absolute top-3 left-3 z-10 flex items-center gap-2 rounded-full bg-black/50 px-3 py-1 backdrop-blur-md border border-white/15">
-            <h2 className="m-0 text-xs font-semibold tracking-wide text-white leading-tight">
-              {card.title}
-            </h2>
-            {canNavigate && (
-              <div className="flex items-center gap-1 pl-1 border-l border-white/20">
-                {posts.map((p, idx) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-label={`切换到第 ${idx + 1} 篇`}
-                    onClick={() => setActiveIndex(idx)}
-                    className={`h-1.5 rounded-full transition-all ${
-                      idx === activeIndex
-                        ? "w-4 bg-white"
-                        : "w-1.5 bg-white/50 hover:bg-white/85"
-                    }`}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        ) : null}
 
         {/* Top-right floating carousel controls */}
         {canNavigate && (

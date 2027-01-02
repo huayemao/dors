@@ -290,7 +290,7 @@ export default async function Home({
                                   width="100%"
                                   gap={2}
                                 >
-                                  <Heading level={4} maxLines={1}>
+                                  <Heading level={3} maxLines={1}>
                                     {book.title || "未命名知识库"}
                                   </Heading>
                                   <Text
