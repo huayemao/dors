@@ -11,7 +11,7 @@ import { List, ListItem } from "@astryxdesign/core/List";
 import { Icon } from "@astryxdesign/core/Icon";
 
 import { getPost, getRelatedPosts } from "@/lib/server/posts";
-import { getBooksByPostId } from "@/lib/server/service/book";
+import { getBooksByPostId } from "@/lib/server/services/books";
 import { getDateString } from "@/lib/utils";
 import parseMDX from "@/lib/mdx/parseMDX";
 import { getPostLang, getPostStrings } from "@/lib/isomorphic/postLocale";

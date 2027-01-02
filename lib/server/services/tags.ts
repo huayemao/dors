@@ -1,41 +1,31 @@
 import prisma from "@/lib/prisma";
 import { getPost } from "../posts/queries";
+import {
+  tagVisibilityWhere,
+  type PostVisibilityInput,
+} from "../posts/visibility";
 import { unstable_cache } from "next/cache";
 
 export const getTagIds = unstable_cache(async () => {
-  return await Promise.all(
-    await prisma.tags.findMany({
-      orderBy: {
-        updated_at: "desc",
-      },
-      select: {
-        id: true,
-      },
-    })
-  );
+  return prisma.tags.findMany({
+    orderBy: {
+      updated_at: "desc",
+    },
+    select: {
+      id: true,
+    },
+  });
 });
 
-export const getTags = unstable_cache(async ({ protected: isProtected }: { protected?: boolean } = { protected: false }) => {
-  return await Promise.all(
-    await prisma.tags.findMany({
-      where: {
-        AND: [{
-          tags_posts_links: isProtected ? {
-            some: {
-              posts: {
-                protected: true
-              }
-            }
-          } : {
-            none: {
-              posts: { protected: true }
-            }
-          }
-        }]
-      },
+export const getTags = unstable_cache(
+  async ({
+    protected: isProtected,
+  }: { protected?: PostVisibilityInput } = { protected: false }) => {
+    return prisma.tags.findMany({
+      where: tagVisibilityWhere(isProtected),
       orderBy: {
         tags_posts_links: {
-          _count: 'desc'
+          _count: "desc",
         },
       },
       select: {
@@ -46,15 +36,15 @@ export const getTags = unstable_cache(async ({ protected: isProtected }: { prote
             posts: {
               select: {
                 id: true,
-                title: true
-              }
-            }
-          }
-        }
+                title: true,
+              },
+            },
+          },
+        },
       },
-    })
-  );
-});
+    });
+  }
+);
 
 export const getTagById = async (id: number) => {
   return await prisma.tags.findUnique({

@@ -1,6 +1,6 @@
 import { ClientOnly } from "@/components/ClientOnly";
 import PostEditor from "@/components/PostEditor";
-import { getPostByIdOrSlug } from "@/lib/server/service/post";
+import { getPostByIdOrSlug } from "@/lib/server/posts";
 import { notFound } from "next/navigation";
 
 export const dynamic = 'force-dynamic'

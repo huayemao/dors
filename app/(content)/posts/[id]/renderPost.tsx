@@ -5,7 +5,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 
 import parseMDX from "@/lib/mdx/parseMDX";
 import { getPost, getRelatedPosts } from "@/lib/server/posts";
-import { getBooksByPostId } from "@/lib/server/service/book";
+import { getBooksByPostId } from "@/lib/server/services/books";
 import Prose from "@/components/Base/Prose";
 import { JsonLd } from "@/components/Base/JsonLd";
 import { Footer } from "@/components/Footer";

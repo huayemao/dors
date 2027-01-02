@@ -17,6 +17,19 @@ import {
   type PostVisibilityInput,
 } from "./visibility";
 
+const POST_RELATIONS_INCLUDE = {
+  posts_category_links: {
+    include: {
+      categories: true,
+    },
+  },
+  tags_posts_links: {
+    include: {
+      tags: true,
+    },
+  },
+} as const;
+
 const processPost = async (post: PostWithRelations | null) => {
   if (!post) {
     return null;
@@ -45,18 +58,7 @@ const processPost = async (post: PostWithRelations | null) => {
           },
           ...postVisibilityWhere(post.protected ? "all" : "public"),
         },
-        include: {
-          posts_category_links: {
-            include: {
-              categories: true,
-            },
-          },
-          tags_posts_links: {
-            include: {
-              tags: true,
-            },
-          },
-        },
+        include: POST_RELATIONS_INCLUDE,
       });
 
       posts = tocIds.map(id => posts.find(p => p.id === id)).filter(Boolean);
@@ -76,18 +78,7 @@ export const getPost = unstable_cache(async (id: number) => {
     where: {
       id: id,
     },
-    include: {
-      posts_category_links: {
-        include: {
-          categories: true,
-        },
-      },
-      tags_posts_links: {
-        include: {
-          tags: true,
-        },
-      },
-    },
+    include: POST_RELATIONS_INCLUDE,
   }) as PostWithRelations | null;
 
   return await processPost(res);
@@ -98,18 +89,7 @@ export const getPostBySlug = unstable_cache(async (slug: string) => {
     where: {
       slug: slug,
     },
-    include: {
-      posts_category_links: {
-        include: {
-          categories: true,
-        },
-      },
-      tags_posts_links: {
-        include: {
-          tags: true,
-        },
-      },
-    },
+    include: POST_RELATIONS_INCLUDE,
   }) as PostWithRelations | null;
 
   return await processPost(res);

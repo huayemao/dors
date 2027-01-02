@@ -12,7 +12,7 @@ import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import type { Toc } from "@stefanprobst/rehype-extract-toc";
 
 import { getPost } from "@/lib/server/posts";
-import { getBooksByPostId } from "@/lib/server/service/book";
+import { getBooksByPostId } from "@/lib/server/services/books";
 import { getDateString } from "@/lib/utils";
 import {
   getPostLang,

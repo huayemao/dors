@@ -6,7 +6,7 @@ import { CategoriesContextProvider } from "@/contexts/categories";
 import { getAllCategories } from "@/lib/server/categories";
 import { getFeaturedPostIds, getPost, getRelatedPosts } from "@/lib/server/posts";
 import { getResourceItems } from "@/lib/server/resource";
-import { getBooksByPostId } from "@/lib/server/service/book";
+import { getBooksByPostId } from "@/lib/server/services/books";
 
 export default async function About() {
   const [postIds, categories, resourceItems] = await Promise.all([

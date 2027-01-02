@@ -1,48 +1,49 @@
-import { createPost } from "@/lib/server/posts";
-import { revalidateHomePage } from "@/lib/server/retalidate";
-import { NextResponse } from "next/server";
-import { readPostFormData } from "../updatePost/readPostFormData";
+import { createPost, readPostFormData } from "@/lib/server/posts";
+import { revalidatePostChange } from "@/lib/server/cache";
+import {
+  jsonError,
+  parseProtectedFlag,
+  redirectSeeOther,
+} from "@/lib/server/http";
 import { markdownExcerpt } from "@/lib/isomorphic/getExcerpt";
 
 export async function POST(request: Request) {
-  const formData = await request.formData();
-  const {
-    id,
-    content,
-    excerpt,
-    title,
-    changePhoto,
-    protectedStr,
-    updated_at,
-    created_at,
-    category_id: categoryId,
-    tags,
-    type,
-    toc,
-    cover_image_url,
-  } = readPostFormData(formData);
+  try {
+    const formData = await request.formData();
+    const {
+      content,
+      excerpt,
+      title,
+      protectedStr,
+      category_id: categoryId,
+      tags,
+      type,
+      toc,
+      cover_image_url,
+    } = readPostFormData(formData);
 
-  const post = await createPost({
-    type: type!,
-    content,
-    excerpt: excerpt ?? await markdownExcerpt(content),
-    title,
-    categoryId,
-    tags,
-    cover_image_url,
-    isProtected: protectedStr
-      ? protectedStr === "on"
-        ? true
-        : false
-      : undefined,
-    toc
-  });
+    const post = await createPost({
+      type: type!,
+      content,
+      excerpt: excerpt ?? (await markdownExcerpt(content)),
+      title,
+      categoryId,
+      tags,
+      cover_image_url,
+      isProtected: parseProtectedFlag(protectedStr),
+      toc,
+    });
 
-  await revalidateHomePage(post.id);
+    await revalidatePostChange({
+      id: post.id,
+      type: post.type,
+      slug: post.slug,
+      isProtected: post.protected,
+    });
 
-  const origin = request.headers.get("Origin");
-
-  const path = new URL(("/posts/" + post.id) as string, origin || request.url);
-
-  return NextResponse.redirect(path, 303);
+    return redirectSeeOther(request, `/posts/${post.id}`);
+  } catch (error) {
+    console.error("Failed to create post:", error);
+    return jsonError("创建文章失败，请稍后再试", 500);
+  }
 }

@@ -2,14 +2,14 @@
 import { SITE_META } from "@/constants";
 import {
   getPost,
+  getPostByIdOrSlug,
   getPostBySlug,
   getPostIds,
   guardPublicPostOrRedirect,
 } from "@/lib/server/posts";
 import { Metadata } from "next";
 import { renderPost } from "./renderPost";
-import { getPostByIdOrSlug } from "@/lib/server/service/post";
-import { getBooksByPostId } from "@/lib/server/service/book";
+import { getBooksByPostId } from "@/lib/server/services/books";
 import {
   getOgLocale,
   getPostLang,

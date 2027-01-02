@@ -1,6 +1,6 @@
 import prisma from "@/lib/prisma";
-import { revalidatePath, revalidateTag } from "next/cache";
-import { NextResponse } from "next/server";
+import { revalidateSettingChange } from "@/lib/server/cache";
+import { jsonError, jsonOk } from "@/lib/server/http";
 
 export async function POST(request: Request) {
   let key: string | null = null;
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
       key = body.key;
       value = body.value;
     } catch {
-      return new NextResponse("Invalid JSON", { status: 400 });
+      return jsonError("Invalid JSON", 400);
     }
   } else {
     const formData = await request.formData();
@@ -22,31 +22,19 @@ export async function POST(request: Request) {
   }
 
   if (!key || value === undefined || value === null) {
-    return new NextResponse(null, { status: 400 });
+    return jsonError("缺少必要的设置参数", 400);
   }
 
   try {
     const res = await prisma.settings.upsert({
-      where: {
-        key: key,
-      },
-      update: {
-        value: value,
-      },
-      create: {
-        key: key,
-        value: value,
-      },
+      where: { key },
+      update: { value },
+      create: { key, value },
     });
-    await revalidateTag('settings_' + key, { expire: 0 });
-    await revalidateTag(key, { expire: 0 });
-    if (key === "activity_cards") {
-      revalidatePath("/");
-    }
-    return NextResponse.json(res);
+    await revalidateSettingChange(key);
+    return jsonOk(res);
   } catch (error) {
     console.error("Failed to save settings:", error);
-    return new NextResponse("Internal Server Error", { status: 500 });
+    return jsonError("Internal Server Error", 500);
   }
 }
-
