@@ -23,6 +23,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 
 import Prose from "@/components/Base/Prose";
+import { JsonLd } from "@/components/Base/JsonLd";
 import { PostLangSync } from "@/components/Post/PostLangSync";
 import { SITE_META } from "@/constants";
 import {
@@ -108,6 +109,9 @@ export async function generateMetadata(props: {
     description: tool.excerpt || undefined,
     abstract: tool.excerpt || undefined,
     keywords,
+    alternates: {
+      canonical: `/tools/${tool.slug || tool.id}`,
+    },
     openGraph: {
       locale: getOgLocale(lang),
       description: tool.excerpt || "",
@@ -167,8 +171,58 @@ export default async function ToolDetailPage(props: {
     })
     .slice(0, 6);
 
+  const canonicalUrl = `${SITE_META.url}/tools/${tool.slug || tool.id}`;
+  const toolJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        name: tool.title || `Tool #${tool.id}`,
+        description: tool.excerpt || undefined,
+        url: canonicalUrl,
+        applicationCategory: "UtilitiesApplication",
+        operatingSystem: "Any",
+        inLanguage: lang || "zh-CN",
+        ...(tool.updated_at
+          ? { dateModified: new Date(tool.updated_at).toISOString() }
+          : {}),
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "CNY",
+        },
+        author: { "@id": `${SITE_META.url}/#person` },
+        isPartOf: { "@id": `${SITE_META.url}/#website` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "首页",
+            item: SITE_META.url,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "小工具",
+            item: `${SITE_META.url}/tools`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: tool.title || `Tool #${tool.id}`,
+            item: canonicalUrl,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <VStack gap={0} width="100%">
+      <JsonLd data={toolJsonLd} />
       <PostLangSync lang={lang} />
 
       {/* Band 1: Standalone Product Landing Hero */}

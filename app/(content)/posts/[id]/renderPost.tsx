@@ -7,10 +7,12 @@ import parseMDX from "@/lib/mdx/parseMDX";
 import { getPost, getRelatedPosts } from "@/lib/server/posts";
 import { getBooksByPostId } from "@/lib/server/service/book";
 import Prose from "@/components/Base/Prose";
+import { JsonLd } from "@/components/Base/JsonLd";
 import { Footer } from "@/components/Footer";
 import Post from "@/components/Post";
 import { PostLangSync } from "@/components/Post/PostLangSync";
 import { DatabaseView } from "@/components/Database/DatabaseView";
+import { SITE_META } from "@/constants";
 import { getPostLang } from "@/lib/isomorphic/postLocale";
 import { isServerAuthenticated } from "@/lib/server/auth/credentials";
 
@@ -93,8 +95,88 @@ export async function renderPost(post: Awaited<ReturnType<typeof getPost>>) {
     getBooksByPostId(post.id),
   ]);
 
+  const lang = getPostLang(post.meta);
+  const category = post.posts_category_links?.[0]?.categories || null;
+  const canonicalUrl = `${SITE_META.url}${post.slug ? `/${post.slug}` : `/posts/${post.id}`}`;
+  const coverImage = (post.cover_image as any)?.src?.large || undefined;
+  const publishedDate = post.published_at || post.created_at;
+  const modifiedDate = post.updated_at || post.created_at;
+  const tagNames = (post.tags || [])
+    .map((t) => t?.name)
+    .filter((name): name is string => Boolean(name));
+
+  const postJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BlogPosting",
+        headline: post.title || undefined,
+        description: post.excerpt || undefined,
+        url: canonicalUrl,
+        mainEntityOfPage: {
+          "@type": "WebPage",
+          "@id": canonicalUrl,
+        },
+        inLanguage: lang || "zh-CN",
+        ...(coverImage ? { image: [coverImage] } : {}),
+        ...(publishedDate ? { datePublished: new Date(publishedDate).toISOString() } : {}),
+        ...(modifiedDate ? { dateModified: new Date(modifiedDate).toISOString() } : {}),
+        ...(category?.name ? { articleSection: category.name } : {}),
+        ...(tagNames.length > 0 ? { keywords: tagNames.join(", ") } : {}),
+        author: {
+          "@type": "Person",
+          "@id": `${SITE_META.url}/#person`,
+          name: SITE_META.author.name,
+          url: SITE_META.author.url,
+        },
+        publisher: {
+          "@type": "Person",
+          "@id": `${SITE_META.url}/#person`,
+          name: SITE_META.author.name,
+          url: SITE_META.author.url,
+        },
+        isPartOf: { "@id": `${SITE_META.url}/#website` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "首页",
+            item: SITE_META.url,
+          },
+          ...(category?.id && category?.name
+            ? [
+                {
+                  "@type": "ListItem",
+                  position: 2,
+                  name: category.name,
+                  item: `${SITE_META.url}/categories/${category.id}`,
+                },
+                {
+                  "@type": "ListItem",
+                  position: 3,
+                  name: post.title || `文章 #${post.id}`,
+                  item: canonicalUrl,
+                },
+              ]
+            : [
+                {
+                  "@type": "ListItem",
+                  position: 2,
+                  name: post.title || `文章 #${post.id}`,
+                  item: canonicalUrl,
+                },
+              ]),
+        ],
+      },
+    ],
+  };
+
   return (
     <>
+      <JsonLd data={postJsonLd} />
       <Post data={post} relatedPosts={posts} books={books} canEdit={isAdmin} />
       <Footer />
     </>

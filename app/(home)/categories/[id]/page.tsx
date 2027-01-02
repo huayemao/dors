@@ -15,6 +15,8 @@ import {
   ArticleLibraryCard,
   GardenFeedPost,
 } from "@/app/(home)/HomeGardenFeed";
+import { JsonLd } from "@/components/Base/JsonLd";
+import { SITE_META } from "@/constants";
 import { isBuildPhase } from "@/lib/prisma";
 import { getAllCategories } from "@/lib/server/categories";
 import { getPosts, getProcessedPosts } from "@/lib/server/posts";
@@ -114,8 +116,49 @@ export default async function PostsByCategory(props: {
     };
   });
 
+  const categoryUrl = `${SITE_META.url}/categories/${cat.id}`;
+  const categoryJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: cat.name || "未命名分类",
+        description:
+          description ||
+          `共收录 ${normalizedPosts.length} 篇「${cat.name}」文章`,
+        url: categoryUrl,
+        inLanguage: "zh-CN",
+        isPartOf: { "@id": `${SITE_META.url}/#website` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "首页",
+            item: SITE_META.url,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "分类和标签",
+            item: `${SITE_META.url}/tags`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: cat.name || "分类",
+            item: categoryUrl,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <Section variant="transparent" paddingBlock={10} paddingInline={6}>
+      <JsonLd data={categoryJsonLd} />
       <Center axis="horizontal">
         <VStack width="100%" maxWidth={1280} gap={8}>
           <VStack gap={3} width="100%">

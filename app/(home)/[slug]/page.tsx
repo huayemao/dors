@@ -5,6 +5,7 @@ import { Center } from "@astryxdesign/core/Center";
 import { VStack } from "@astryxdesign/core/VStack";
 
 import Prose from "@/components/Base/Prose";
+import { JsonLd } from "@/components/Base/JsonLd";
 import { PostLangSync } from "@/components/Post/PostLangSync";
 import { DatabaseView } from "@/components/Database/DatabaseView";
 import { isServerAuthenticated } from "@/lib/server/auth/credentials";
@@ -74,6 +75,9 @@ export async function generateMetadata(props: {
     description: abstract,
     abstract: abstract,
     keywords,
+    alternates: {
+      canonical: `/${post.slug || slug}`,
+    },
     openGraph: {
       locale: getOgLocale(lang),
       description: abstract || "",
@@ -115,12 +119,49 @@ export default async function page(props: {
   }
 
   const lang = getPostLang(post.meta);
+  const canonicalUrl = `${SITE_META.url}/${post.slug || slug}`;
+  const publishedDate = post.published_at || post.created_at;
+  const modifiedDate = post.updated_at || post.created_at;
+  const pageJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        name: post.title || undefined,
+        description: post.excerpt || undefined,
+        url: canonicalUrl,
+        inLanguage: lang || "zh-CN",
+        ...(publishedDate ? { datePublished: new Date(publishedDate).toISOString() } : {}),
+        ...(modifiedDate ? { dateModified: new Date(modifiedDate).toISOString() } : {}),
+        isPartOf: { "@id": `${SITE_META.url}/#website` },
+        author: { "@id": `${SITE_META.url}/#person` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "首页",
+            item: SITE_META.url,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: post.title || slug,
+            item: canonicalUrl,
+          },
+        ],
+      },
+    ],
+  };
 
   if (post.type === "database") {
     const isAdmin = await isServerAuthenticated();
     const category = post.posts_category_links?.[0]?.categories || null;
     return (
       <>
+        <JsonLd data={pageJsonLd} />
         <PostLangSync lang={lang} />
         <Section variant="transparent" paddingBlock={8} paddingInline={4}>
           <Center axis="horizontal">
@@ -149,6 +190,7 @@ export default async function page(props: {
 
   return (
     <>
+      <JsonLd data={pageJsonLd} />
       <PostLangSync lang={lang} />
       <Section variant="transparent" paddingBlock={10} paddingInline={6}>
         <Center axis="horizontal">

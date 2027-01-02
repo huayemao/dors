@@ -78,6 +78,9 @@ export async function generateMetadata(
     description: abstract,
     abstract: abstract,
     keywords,
+    alternates: {
+      canonical: post.slug ? `/${post.slug}` : `/posts/${post.id}`,
+    },
     openGraph: {
       locale: getOgLocale(lang),
       description: abstract || "",

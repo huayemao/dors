@@ -8,6 +8,8 @@ import { Text } from "@astryxdesign/core/Text";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Token } from "@astryxdesign/core/Token";
 
+import { JsonLd } from "@/components/Base/JsonLd";
+import { SITE_META } from "@/constants";
 import { getTools } from "@/lib/server/tools";
 import { getDateString } from "@/lib/utils";
 import {
@@ -35,8 +37,41 @@ export default async function ToolsIndexPage() {
     updatedLabel: tool.updated_at ? getDateString(tool.updated_at) : "",
   }));
 
+  const toolsJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: "小工具",
+        description:
+          "浏览器本地运行的实用在线小工具集合，零安装、免登录、打开即用。",
+        url: `${SITE_META.url}/tools`,
+        inLanguage: "zh-CN",
+        isPartOf: { "@id": `${SITE_META.url}/#website` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "首页",
+            item: SITE_META.url,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "小工具",
+            item: `${SITE_META.url}/tools`,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <VStack gap={0} width="100%">
+      <JsonLd data={toolsJsonLd} />
       {/* Product Suite Hero Band */}
       <Section
         variant="transparent"

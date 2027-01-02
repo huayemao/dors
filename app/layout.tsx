@@ -9,6 +9,7 @@ import { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { AppTip } from "./AppTip";
 import { AppToaster } from "@/components/Base/AppToaster";
+import { JsonLd } from "@/components/Base/JsonLd";
 import { AstryxProvider } from "@/components/AstryxProvider";
 
 import type { JSX } from "react";
@@ -22,6 +23,10 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_META.url),
+  alternates: {
+    canonical: "./",
+  },
   title: {
     default: SITE_META.name,
     template: '%s | ' + SITE_META.name,
@@ -48,10 +53,32 @@ export default async function RootLayout({
   params: any;
   modal: React.ReactNode;
 }) {
+  const siteJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_META.url}/#website`,
+        url: SITE_META.url,
+        name: SITE_META.name,
+        description: SITE_META.description + SITE_META.introduction,
+        inLanguage: "zh-CN",
+        publisher: { "@id": `${SITE_META.url}/#person` },
+      },
+      {
+        "@type": "Person",
+        "@id": `${SITE_META.url}/#person`,
+        name: SITE_META.author.name,
+        url: SITE_META.author.url,
+      },
+    ],
+  };
+
   return (
     <ShurikenUIProvider>
       <html lang="zh-CN" suppressHydrationWarning>
         <head>
+          <JsonLd data={siteJsonLd} />
           <script
             dangerouslySetInnerHTML={{
               __html: `(function(){try{var m=localStorage.getItem('dors-theme-mode');var d=m==='dark'||(m!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}})();`,
