@@ -151,15 +151,21 @@ export function VideoCard({
   const effectivePoster = poster || parsed.autoPoster || "";
   const canInlinePlay = parsed.kind !== "external" && Boolean(rawSource || bvid);
 
+  const isVertical = aspect === "9/16" || aspect === "3/4";
+  const cardWidthClass = isVertical ? "w-full max-w-sm mx-auto" : "w-full";
   const aspectClass =
     aspect === "4/3"
       ? "aspect-[4/3]"
       : aspect === "9/16"
-        ? "aspect-[9/16] max-w-sm mx-auto"
-        : "aspect-video";
+        ? "aspect-[9/16]"
+        : aspect === "3/4"
+          ? "aspect-[3/4]"
+          : "aspect-video";
 
   return (
-    <div className="not-prose my-6 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-background-surface)] shadow-sm transition-shadow duration-200 hover:shadow-md">
+    <div
+      className={`not-prose my-6 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-background-surface)] shadow-sm transition-shadow duration-200 hover:shadow-md ${cardWidthClass}`}
+    >
       {/* Stage */}
       <div className={`relative w-full overflow-hidden bg-zinc-950 ${aspectClass}`}>
         {playing && parsed.kind === "direct" ? (
