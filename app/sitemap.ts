@@ -1,5 +1,9 @@
 import { MetadataRoute } from 'next';
 import prisma from '@/lib/prisma';
+import {
+    postVisibilityWhere,
+    tagVisibilityWhere,
+} from '@/lib/server/posts/visibility';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,12 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     try {
         // 获取所有非私密的文章
         const publicPosts = await prisma.posts.findMany({
-            where: {
-                protected: false,
-                // published_at: {
-                //     not: null
-                // }
-            },
+            where: postVisibilityWhere("public"),
             select: {
                 id: true,
                 slug: true,
@@ -41,15 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
         // 获取所有包含公开文章的标签
         const tags = await prisma.tags.findMany({
-            where: {
-                tags_posts_links: {
-                    some: {
-                        posts: {
-                            protected: false,
-                        },
-                    },
-                },
-            },
+            where: tagVisibilityWhere("public"),
             select: {
                 id: true,
                 name: true,

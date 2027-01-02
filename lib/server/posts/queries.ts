@@ -11,6 +11,11 @@ import {
   PostSortOption,
 } from "./types";
 import { randomlyUpdatePhoto } from "./cover-image";
+import {
+  postVisibilityWhere,
+  resolvePostVisibility,
+  type PostVisibilityInput,
+} from "./visibility";
 
 const processPost = async (post: PostWithRelations | null) => {
   if (!post) {
@@ -38,7 +43,7 @@ const processPost = async (post: PostWithRelations | null) => {
           id: {
             in: tocIds
           },
-          ...(post.protected ? {} : { protected: false }),
+          ...postVisibilityWhere(post.protected ? "all" : "public"),
         },
         include: {
           posts_category_links: {
@@ -121,17 +126,13 @@ export async function getPostByIdOrSlug(idOrSlug: string): Promise<ReturnType<ty
   return post;
 }
 
-export const getPostIds = unstable_cache(async (params?: { protected?: boolean | "all"; type?: PostType; }) => {
-  const protectedFilter =
-    params?.protected === "all" ? undefined : (params?.protected ?? false);
+export const getPostIds = unstable_cache(async (params?: { protected?: PostVisibilityInput; type?: PostType; }) => {
   return await prisma.posts.findMany({
     orderBy: {
       updated_at: "desc",
     },
     where: {
-      ...(typeof protectedFilter === "boolean"
-        ? { protected: protectedFilter }
-        : {}),
+      ...postVisibilityWhere(params?.protected),
       type: params?.type,
     },
     select: {
@@ -162,14 +163,16 @@ export const getPosts = unstable_cache(async (options: getPostOptions = { type: 
     }> = [];
 
     if (allTocIds.length > 0) {
-      const includeProtectedToc =
-        options.protected === "all" || options.protected === true;
+      const tocVisibility =
+        resolvePostVisibility(options.protected) === "public"
+          ? "public"
+          : "all";
       fetchedPosts = await prisma.posts.findMany({
         where: {
           id: {
             in: allTocIds,
           },
-          ...(includeProtectedToc ? {} : { protected: false }),
+          ...postVisibilityWhere(tocVisibility),
         },
         select: {
           id: true,
@@ -415,10 +418,9 @@ async function getWhereInput(
     }
   }
 
-  if (options.protected !== "all") {
-    whereInput.push({
-      protected: options.protected ?? false,
-    });
+  const visibilityWhere = postVisibilityWhere(options.protected);
+  if (Object.keys(visibilityWhere).length > 0) {
+    whereInput.push(visibilityWhere);
   }
 
   return whereInput;

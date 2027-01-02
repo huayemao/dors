@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma";
 import { unstable_cache } from "next/cache";
+import { postVisibilityWhere } from "@/lib/server/posts/visibility";
 import { getActivityCardsFromSettingValue } from "@/lib/isomorphic/getActivityCards";
 import { getNavResourceItems } from "@/lib/isomorphic/getNavResourceItems";
 import { getDateString } from "@/lib/utils";
@@ -57,7 +58,7 @@ export const getActivityCards = unstable_cache(async (): Promise<ActivityCardDat
     const foundPosts = await prisma.posts.findMany({
       where: {
         id: { in: allPostIds },
-        protected: false,
+        ...postVisibilityWhere("public"),
       },
       select: {
         id: true,

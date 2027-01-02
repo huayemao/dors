@@ -1,4 +1,4 @@
-import { getPost, getPostBySlug } from "@/lib/server/posts";
+import { canAccessPost, getPost, getPostBySlug } from "@/lib/server/posts";
 import { isAuthenticated } from "@/lib/server/isAuthenticated";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
 
   const post = await getPost(id);
 
-  if (post?.protected && !(await isAuthenticated(request))) {
+  if (post && !canAccessPost(post, await isAuthenticated(request))) {
     return NextResponse.json({ error: "未登录或无权访问" }, { status: 401 });
   }
 
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  if (post.protected && !(await isAuthenticated(request))) {
+  if (!canAccessPost(post, await isAuthenticated(request))) {
     return NextResponse.json({ error: "未登录或无权访问" }, { status: 401 });
   }
 

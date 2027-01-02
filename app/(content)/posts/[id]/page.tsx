@@ -1,8 +1,12 @@
 
 import { SITE_META } from "@/constants";
-import { getPost, getPostBySlug, getPostIds, getRelatedPosts } from "@/lib/server/posts";
+import {
+  getPost,
+  getPostBySlug,
+  getPostIds,
+  guardPublicPostOrRedirect,
+} from "@/lib/server/posts";
 import { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
 import { renderPost } from "./renderPost";
 import { getPostByIdOrSlug } from "@/lib/server/service/post";
 import { getBooksByPostId } from "@/lib/server/service/book";
@@ -37,15 +41,10 @@ export async function generateMetadata(
   const params = await props.params;
   // read route params
   const idOrSlug = params.id;
-  const post = await getPostByIdOrSlug(idOrSlug);
-
-  if (!post || !post.content) {
-    return notFound();
-  }
-  // 写在这里是故意的，这里写了，page 中就需要写，而也能实现跳转
-  if (post.protected) {
-    return redirect("/protected/" + idOrSlug);
-  }
+  const post = guardPublicPostOrRedirect(await getPostByIdOrSlug(idOrSlug), {
+    redirectId: idOrSlug,
+    requireContent: true,
+  });
 
   const abstract = post.excerpt;
   const books = await getBooksByPostId(post.id);
@@ -111,21 +110,12 @@ export default async function page(props) {
   }
 
   const idOrSlug = params.id;
-  let post;
-
-  if (!Number.isNaN(parseInt(idOrSlug))) {
-    post = await getPost(parseInt(idOrSlug));
-  } else {
-    post = await getPostBySlug(idOrSlug);
-  }
-
-  if (!post) {
-    return notFound();
-  }
-
-  if (post.protected) {
-    return redirect("/protected/" + idOrSlug);
-  }
+  const post = guardPublicPostOrRedirect(
+    !Number.isNaN(parseInt(idOrSlug))
+      ? await getPost(parseInt(idOrSlug))
+      : await getPostBySlug(idOrSlug),
+    { redirectId: idOrSlug }
+  );
 
   return await renderPost(post);
 }

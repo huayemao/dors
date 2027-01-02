@@ -33,6 +33,7 @@ import {
 } from "@/lib/isomorphic/postLocale";
 import parseMDX from "@/lib/mdx/parseMDX";
 import { getToolByIdOrSlug, getTools } from "@/lib/server/tools";
+import { guardPublicPostOrRedirect } from "@/lib/server/posts";
 import { isServerAuthenticated } from "@/lib/server/auth/credentials";
 import { getDateString } from "@/lib/utils";
 import { ToolHeaderActions } from "./ToolHeaderActions";
@@ -86,14 +87,7 @@ export async function generateMetadata(props: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await props.params;
-  const tool = await getToolByIdOrSlug(id);
-
-  if (!tool) {
-    return notFound();
-  }
-  if (tool.protected) {
-    return redirect("/protected/" + tool.id);
-  }
+  const tool = guardPublicPostOrRedirect(await getToolByIdOrSlug(id));
 
   const lang = getPostLang(tool.meta);
   const strings = getPostStrings(lang);
@@ -130,18 +124,12 @@ export default async function ToolDetailPage(props: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await props.params;
-  const [tool, allTools, isAdmin] = await Promise.all([
+  const [rawTool, allTools, isAdmin] = await Promise.all([
     getToolByIdOrSlug(id),
     getTools(),
     isServerAuthenticated(),
   ]);
-
-  if (!tool) {
-    return notFound();
-  }
-  if (tool.protected) {
-    return redirect("/protected/" + tool.id);
-  }
+  const tool = guardPublicPostOrRedirect(rawTool);
 
   const { content } = await parseMDX(tool);
   const lang = getPostLang(tool.meta);

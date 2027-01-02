@@ -1,10 +1,11 @@
 import prisma from "@/lib/prisma";
+import { postVisibilityWhere } from "@/lib/server/posts/visibility";
 
 export async function getTools() {
   return prisma.posts.findMany({
     where: {
       type: "tool",
-      protected: false,
+      ...postVisibilityWhere("public"),
     },
     select: {
       id: true,

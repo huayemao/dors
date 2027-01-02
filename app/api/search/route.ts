@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { isAuthenticated } from "@/lib/server/isAuthenticated";
+import {
+  postVisibilityWhere,
+  tagVisibilityWhere,
+} from "@/lib/server/posts/visibility";
 
 interface PostResult {
   id: number;
@@ -29,6 +33,7 @@ export async function GET(request: NextRequest): Promise<Response> {
     const q = (searchParams.get("q") || "").trim();
     const limit = Math.min(Math.max(Number(searchParams.get("limit")) || 20, 1), 50);
     const isAuth = await isAuthenticated(request);
+    const visibility = isAuth ? "all" : "public";
 
     if (idsParam) {
       const ids = Array.from(
@@ -47,7 +52,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       const found = await prisma.posts.findMany({
         where: {
           id: { in: ids },
-          ...(isAuth ? {} : { protected: false }),
+          ...postVisibilityWhere(visibility),
         },
         select: {
           id: true,
@@ -67,7 +72,7 @@ export async function GET(request: NextRequest): Promise<Response> {
 
     const posts = await prisma.posts.findMany({
       where: {
-        ...(isAuth ? {} : { protected: false }),
+        ...postVisibilityWhere(visibility),
         ...(q
           ? {
               OR: [
@@ -110,7 +115,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     }
 
     const isAuth = await isAuthenticated(request);
-    const shouldIncludeProtected = isAuth && includeProtected;
+    const visibility = isAuth && includeProtected ? "all" : "public";
 
     const results: SearchResponse = {
       posts: [],
@@ -121,7 +126,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     const [posts, tags] = await Promise.all([
       prisma.posts.findMany({
         where: {
-          ...(shouldIncludeProtected ? {} : { protected: false }),
+          ...postVisibilityWhere(visibility),
           OR: [
             { title: { contains: q } },
             { content: { contains: q } },
@@ -142,17 +147,7 @@ export async function POST(request: NextRequest): Promise<Response> {
           name: {
             contains: q,
           },
-          ...(shouldIncludeProtected
-            ? {}
-            : {
-                tags_posts_links: {
-                  some: {
-                    posts: {
-                      protected: false,
-                    },
-                  },
-                },
-              }),
+          ...tagVisibilityWhere(visibility),
         },
         select: {
           id: true,

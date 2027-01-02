@@ -9,43 +9,19 @@ import { Divider } from "@astryxdesign/core/Divider";
 import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 
-import {
-  ArticleLibraryCard,
-  GardenFeedPost,
-} from "@/app/(home)/HomeGardenFeed";
+import { ArticleLibraryCard } from "@/app/(home)/HomeGardenFeed";
 import { PaginateOptions } from "@/lib/paginator";
 import { isBuildPhase } from "@/lib/prisma";
-import { getPosts, getProcessedPosts } from "@/lib/server/posts";
+import {
+  getPosts,
+  getProcessedPosts,
+  toGardenFeedPosts,
+} from "@/lib/server/posts";
 import { getTagById, getTagIds } from "@/lib/server/tags";
-import { getDateString } from "@/lib/utils";
 
 type SearchParams = Promise<PaginateOptions>;
 
 export const revalidate = 3600;
-
-function stripPlainExcerpt(raw?: string | null): string {
-  if (!raw) return "";
-  return raw
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/!\[.*?\]\(.*?\)/g, " ")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/[#>*`~\[\]]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function formatDateLabel(post: {
-  created_at?: Date | null;
-  updated_at?: Date | null;
-}): string {
-  if (!post.updated_at) return "";
-  const isFirstCreated =
-    post.updated_at?.toString() === post.created_at?.toString();
-  return `${isFirstCreated ? "创建于 " : "更新于 "}${getDateString(
-    post.updated_at
-  )}`;
-}
 
 export default async function PostsByTag(props: {
   searchParams: Promise<SearchParams>;
@@ -65,27 +41,7 @@ export default async function PostsByTag(props: {
   }
 
   const posts = await getProcessedPosts(rawPosts, { imageSize: "large" });
-
-  const normalizedPosts: GardenFeedPost[] = posts.map((post: any) => {
-    const firstCat = post.posts_category_links?.[0]?.categories || null;
-    const postTags = (post.tags || [])
-      .filter((t: any): t is { id: number; name: string } =>
-        Boolean(t && t.id && t.name)
-      )
-      .map((t: any) => ({ id: t.id, name: t.name }));
-
-    return {
-      id: post.id,
-      title: post.title || "未命名文章",
-      excerpt: stripPlainExcerpt(post.excerpt) || stripPlainExcerpt(post.content),
-      coverSrc: post.cover_image || post.url,
-      blurDataURL: post.blurDataURL,
-      dateLabel: formatDateLabel(post),
-      categoryId: firstCat?.id ?? null,
-      categoryName: firstCat?.name ?? null,
-      tags: postTags,
-    };
-  });
+  const normalizedPosts = toGardenFeedPosts(posts);
 
   return (
     <Section variant="transparent" paddingBlock={10} paddingInline={6}>

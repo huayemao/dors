@@ -11,42 +11,18 @@ import { Divider } from "@astryxdesign/core/Divider";
 import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 
-import {
-  ArticleLibraryCard,
-  GardenFeedPost,
-} from "@/app/(home)/HomeGardenFeed";
+import { ArticleLibraryCard } from "@/app/(home)/HomeGardenFeed";
 import { JsonLd } from "@/components/Base/JsonLd";
 import { SITE_META } from "@/constants";
 import { isBuildPhase } from "@/lib/prisma";
 import { getAllCategories } from "@/lib/server/categories";
-import { getPosts, getProcessedPosts } from "@/lib/server/posts";
-import { getDateString } from "@/lib/utils";
+import {
+  getPosts,
+  getProcessedPosts,
+  toGardenFeedPosts,
+} from "@/lib/server/posts";
 
 export const revalidate = 3600;
-
-function stripPlainExcerpt(raw?: string | null): string {
-  if (!raw) return "";
-  return raw
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/!\[.*?\]\(.*?\)/g, " ")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/[#>*`~\[\]]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function formatDateLabel(post: {
-  created_at?: Date | null;
-  updated_at?: Date | null;
-}): string {
-  if (!post.updated_at) return "";
-  const isFirstCreated =
-    post.updated_at?.toString() === post.created_at?.toString();
-  return `${isFirstCreated ? "创建于 " : "更新于 "}${getDateString(
-    post.updated_at
-  )}`;
-}
 
 export async function generateMetadata(props: {
   params: Promise<{ id: string }>;
@@ -94,27 +70,7 @@ export default async function PostsByCategory(props: {
   const posts = await getProcessedPosts(rawPosts, { imageSize: "large" });
   const description =
     (cat.meta as { description?: string } | null)?.description || "";
-
-  const normalizedPosts: GardenFeedPost[] = posts.map((post: any) => {
-    const firstCat = post.posts_category_links?.[0]?.categories || null;
-    const postTags = (post.tags || [])
-      .filter((t: any): t is { id: number; name: string } =>
-        Boolean(t && t.id && t.name)
-      )
-      .map((t: any) => ({ id: t.id, name: t.name }));
-
-    return {
-      id: post.id,
-      title: post.title || "未命名文章",
-      excerpt: stripPlainExcerpt(post.excerpt) || stripPlainExcerpt(post.content),
-      coverSrc: post.cover_image || post.url,
-      blurDataURL: post.blurDataURL,
-      dateLabel: formatDateLabel(post),
-      categoryId: firstCat?.id ?? null,
-      categoryName: firstCat?.name ?? null,
-      tags: postTags,
-    };
-  });
+  const normalizedPosts = toGardenFeedPosts(posts);
 
   const categoryUrl = `${SITE_META.url}/categories/${cat.id}`;
   const categoryJsonLd = {

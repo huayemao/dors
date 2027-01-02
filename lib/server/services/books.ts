@@ -1,10 +1,11 @@
 import prisma from "@/lib/prisma";
 import { unstable_cache } from "next/cache";
+import { postVisibilityWhere } from "@/lib/server/posts/visibility";
 
 export const getBooksByPostId = unstable_cache(async (postId: number) => {
   const books = await prisma.posts.findMany({
     where: {
-      protected: false,
+      ...postVisibilityWhere("public"),
       toc: {
         array_contains: { id: postId }
       }

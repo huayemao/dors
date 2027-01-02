@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma";
 import { unstable_cache } from "next/cache";
 import { Cat } from "@/lib/types/Category";
+import { categoryPostCountWhere } from "@/lib/server/posts/visibility";
 
 export const getAllCategories = unstable_cache(
   async (options?: { includeHidden?: boolean }) => {
@@ -20,12 +21,7 @@ export const getAllCategories = unstable_cache(
         _count: {
           select: {
             posts_category_links: {
-              where: {
-                posts: {
-                  type: 'normal',
-                  protected: false,
-                }
-              }
+              where: categoryPostCountWhere("public")
             }
           }
         },

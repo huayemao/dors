@@ -11,7 +11,11 @@ import { DatabaseView } from "@/components/Database/DatabaseView";
 import { isServerAuthenticated } from "@/lib/server/auth/credentials";
 import { SITE_META } from "@/constants";
 import parseMDX from "@/lib/mdx/parseMDX";
-import { getPostBySlug, getPostIds } from "@/lib/server/posts";
+import {
+  getPostBySlug,
+  getPostIds,
+  guardPublicPostOrRedirect,
+} from "@/lib/server/posts";
 import {
   getOgLocale,
   getPostLang,
@@ -39,15 +43,9 @@ export async function generateMetadata(props: {
 }): Promise<Metadata> {
   const params = await props.params;
   const slug = params.slug;
-  const post = await getPostBySlug(slug);
-
-  if (!post || !post.content) {
-    return notFound();
-  }
-
-  if (post.protected) {
-    return redirect("/protected/" + post.id);
-  }
+  const post = guardPublicPostOrRedirect(await getPostBySlug(slug), {
+    requireContent: true,
+  });
   const abstract = post.excerpt;
 
   const headerRegex = /^(?!\s)(#{1,6})(.*)/gm;
@@ -109,14 +107,7 @@ export default async function page(props: {
     return notFound();
   }
 
-  const post = await getPostBySlug(slug);
-
-  if (!post) {
-    return notFound();
-  }
-  if (post.protected) {
-    return redirect("/protected/" + post.id);
-  }
+  const post = guardPublicPostOrRedirect(await getPostBySlug(slug));
   if (post.type.includes("collection")) {
     return redirect("/notes/" + post.id);
   }

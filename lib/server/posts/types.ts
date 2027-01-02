@@ -1,5 +1,6 @@
 import { Prisma } from "@/lib/prisma";
 import { PaginateOptions } from "@/lib/paginator";
+import type { PostVisibilityInput } from "./visibility";
 
 export type PostWithRelations = Prisma.postsGetPayload<{
   include: {
@@ -53,7 +54,7 @@ export type getPostOptions = PaginateOptions & {
   tagId?: number;
   categoryId?: number;
   unCategorized?: boolean;
-  protected?: boolean | "all";
+  protected?: PostVisibilityInput;
   includeHiddenCategories?: boolean;
   includeFeatured?: boolean;
   featured?: FeaturedFilterOption;
