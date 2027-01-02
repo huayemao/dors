@@ -12,7 +12,6 @@ import { List, ListItem } from "@astryxdesign/core/List";
 import { Link } from "@astryxdesign/core/Link";
 import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
-import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Icon } from "@astryxdesign/core/Icon";
 import { Switch } from "@astryxdesign/core/Switch";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -234,20 +233,30 @@ export const SearchPanel = ({
 
         {!hasQuery ? (
           <Section variant="muted" padding={4}>
-            <EmptyState
-              isCompact
-              icon={<Icon icon="search" size="lg" color="secondary" />}
-              title="输入关键词开始探索"
-              description="支持按技术主题、工具名称、读书笔记或标签快速定位。"
-            />
+            <VStack gap={2} padding={4} hAlign="center" vAlign="center" width="100%">
+              <Icon icon="search" size="lg" color="secondary" />
+              <VStack gap={0.5} hAlign="center" maxWidth={360}>
+                <Text type="label" weight="semibold" justify="center">
+                  输入关键词开始探索
+                </Text>
+                <Text type="supporting" color="secondary" justify="center">
+                  支持按技术主题、工具名称、读书笔记或标签快速定位。
+                </Text>
+              </VStack>
+            </VStack>
           </Section>
         ) : !loading && !error && !hasResults ? (
           <Section variant="muted" padding={4}>
-            <EmptyState
-              isCompact
-              title="没有找到匹配的内容"
-              description="可以尝试更换关键词，或直接浏览博客与知识库目录。"
-            />
+            <VStack gap={2} padding={4} hAlign="center" vAlign="center" width="100%">
+              <VStack gap={0.5} hAlign="center" maxWidth={360}>
+                <Text type="label" weight="semibold" justify="center">
+                  没有找到匹配的内容
+                </Text>
+                <Text type="supporting" color="secondary" justify="center">
+                  可以尝试更换关键词，或直接浏览博客与知识库目录。
+                </Text>
+              </VStack>
+            </VStack>
           </Section>
         ) : (
           <VStack gap={4} isScrollable width="100%" className="min-h-0 flex-1 pr-1">
