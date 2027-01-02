@@ -57,6 +57,7 @@ export const getActivityCards = unstable_cache(async (): Promise<ActivityCardDat
     const foundPosts = await prisma.posts.findMany({
       where: {
         id: { in: allPostIds },
+        protected: false,
       },
       select: {
         id: true,

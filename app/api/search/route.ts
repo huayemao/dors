@@ -142,6 +142,17 @@ export async function POST(request: NextRequest): Promise<Response> {
           name: {
             contains: q,
           },
+          ...(shouldIncludeProtected
+            ? {}
+            : {
+                tags_posts_links: {
+                  some: {
+                    posts: {
+                      protected: false,
+                    },
+                  },
+                },
+              }),
         },
         select: {
           id: true,

@@ -139,6 +139,9 @@ export default async function ToolDetailPage(props: {
   if (!tool) {
     return notFound();
   }
+  if (tool.protected) {
+    return redirect("/protected/" + tool.id);
+  }
 
   const { content } = await parseMDX(tool);
   const lang = getPostLang(tool.meta);

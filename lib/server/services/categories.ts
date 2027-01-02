@@ -22,7 +22,8 @@ export const getAllCategories = unstable_cache(
             posts_category_links: {
               where: {
                 posts: {
-                  type: 'normal'
+                  type: 'normal',
+                  protected: false,
                 }
               }
             }

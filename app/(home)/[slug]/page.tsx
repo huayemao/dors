@@ -114,6 +114,9 @@ export default async function page(props: {
   if (!post) {
     return notFound();
   }
+  if (post.protected) {
+    return redirect("/protected/" + post.id);
+  }
   if (post.type.includes("collection")) {
     return redirect("/notes/" + post.id);
   }

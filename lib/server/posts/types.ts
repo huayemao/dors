@@ -53,7 +53,7 @@ export type getPostOptions = PaginateOptions & {
   tagId?: number;
   categoryId?: number;
   unCategorized?: boolean;
-  protected?: boolean;
+  protected?: boolean | "all";
   includeHiddenCategories?: boolean;
   includeFeatured?: boolean;
   featured?: FeaturedFilterOption;

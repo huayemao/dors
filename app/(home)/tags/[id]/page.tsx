@@ -56,7 +56,7 @@ export default async function PostsByTag(props: {
   const tagId = Number(params.id);
 
   const [rawPosts, tag] = await Promise.all([
-    getPosts({ perPage: 200, ...searchParams, tagId }),
+    getPosts({ perPage: 200, ...searchParams, tagId, protected: false }),
     getTagById(tagId),
   ]);
 

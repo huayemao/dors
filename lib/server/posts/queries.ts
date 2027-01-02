@@ -37,7 +37,8 @@ const processPost = async (post: PostWithRelations | null) => {
         where: {
           id: {
             in: tocIds
-          }
+          },
+          ...(post.protected ? {} : { protected: false }),
         },
         include: {
           posts_category_links: {
@@ -120,13 +121,17 @@ export async function getPostByIdOrSlug(idOrSlug: string): Promise<ReturnType<ty
   return post;
 }
 
-export const getPostIds = unstable_cache(async (params?: { protected?: boolean; type?: PostType; }) => {
+export const getPostIds = unstable_cache(async (params?: { protected?: boolean | "all"; type?: PostType; }) => {
+  const protectedFilter =
+    params?.protected === "all" ? undefined : (params?.protected ?? false);
   return await prisma.posts.findMany({
     orderBy: {
       updated_at: "desc",
     },
     where: {
-      protected: params?.protected,
+      ...(typeof protectedFilter === "boolean"
+        ? { protected: protectedFilter }
+        : {}),
       type: params?.type,
     },
     select: {
@@ -157,11 +162,14 @@ export const getPosts = unstable_cache(async (options: getPostOptions = { type: 
     }> = [];
 
     if (allTocIds.length > 0) {
+      const includeProtectedToc =
+        options.protected === "all" || options.protected === true;
       fetchedPosts = await prisma.posts.findMany({
         where: {
           id: {
             in: allTocIds,
           },
+          ...(includeProtectedToc ? {} : { protected: false }),
         },
         select: {
           id: true,
@@ -407,9 +415,9 @@ async function getWhereInput(
     }
   }
 
-  if (typeof options.protected === "boolean") {
+  if (options.protected !== "all") {
     whereInput.push({
-      protected: options.protected,
+      protected: options.protected ?? false,
     });
   }
 

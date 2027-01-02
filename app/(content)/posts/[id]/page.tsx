@@ -123,6 +123,10 @@ export default async function page(props) {
     return notFound();
   }
 
+  if (post.protected) {
+    return redirect("/protected/" + idOrSlug);
+  }
+
   return await renderPost(post);
 }
 

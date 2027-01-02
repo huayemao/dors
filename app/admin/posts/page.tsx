@@ -83,11 +83,12 @@ export default async function PostsPage(props: {
       : Number.isFinite(parsedCategoryId)
         ? { categoryId: parsedCategoryId }
         : {}),
-    ...(activeProtected === "public"
-      ? { protected: false }
-      : activeProtected === "protected"
-        ? { protected: true }
-        : {}),
+    protected:
+      activeProtected === "public"
+        ? false
+        : activeProtected === "protected"
+          ? true
+          : "all",
   };
 
   const [posts, totalCount, categories, featuredIds] = await Promise.all([

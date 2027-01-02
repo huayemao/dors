@@ -39,12 +39,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             }
         });
 
-        // 获取所有标签
+        // 获取所有包含公开文章的标签
         const tags = await prisma.tags.findMany({
             where: {
-                // published_at: {
-                //     not: null
-                // }
+                tags_posts_links: {
+                    some: {
+                        posts: {
+                            protected: false,
+                        },
+                    },
+                },
             },
             select: {
                 id: true,

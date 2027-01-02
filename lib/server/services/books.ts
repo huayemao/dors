@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 export const getBooksByPostId = unstable_cache(async (postId: number) => {
   const books = await prisma.posts.findMany({
     where: {
+      protected: false,
       toc: {
         array_contains: { id: postId }
       }
